@@ -2,7 +2,8 @@ config_version=5
 
 [application]
 config/name="Free Fire Classic"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/loading_screen.tscn"
+config/icon="res://assets/classic_icon.svg"
 
 [input]
 move_left={
