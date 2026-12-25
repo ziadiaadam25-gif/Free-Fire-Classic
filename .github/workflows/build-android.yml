@@ -25,12 +25,23 @@ jobs:
           mkdir -p "$HOME/.config/godot"
           keytool -genkeypair -v -keystore "$HOME/.config/godot/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
+      - name: Configure Godot Android paths
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+          ANDROID_HOME: /usr/lib/android-sdk
+          ANDROID_SDK_ROOT: /usr/lib/android-sdk
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          godot --headless --editor --path . --quit
+
       - name: Export debug APK
         env:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+          ANDROID_HOME: /usr/lib/android-sdk
+          ANDROID_SDK_ROOT: /usr/lib/android-sdk
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/FreeFireClassic-debug.apk
+          godot --verbose --headless --path . --export-debug "Android" build/FreeFireClassic-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
