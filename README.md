@@ -3,11 +3,11 @@
 An independent, lightweight, classic-inspired 3D game prototype built with Godot 4.
 
 ## Current prototype
-- One compact test arena
-- One simple player character
-- Basic movement and jump
-- A nostalgic startup screen with the supplied 2018-style icon and a loading bar
-- Mobile-friendly Godot compatibility renderer
+- Lightweight classic-style lobby with START, CHARACTER, and VAULT buttons
+- START opens the simple 3D test arena
+- Basic player movement and jump
+- Low-cost compatibility renderer for modest Android devices
+- Supplied 2018-style app icon stored in `assets/classic_icon.svg`
 
 ## Controls
 - Move: W/A/S/D or arrow keys
@@ -19,6 +19,6 @@ An independent, lightweight, classic-inspired 3D game prototype built with Godot
 3. Open the folder containing `project.godot`.
 4. Press Play.
 
-This is an early project scaffold, not a finished game or Android APK. Touch controls, multiplayer, menus, and full gameplay systems are not implemented yet.
+This is an early prototype, not a finished game or Android APK. Online multiplayer is intentionally postponed. Character selection, vault contents, touch controls, and the exact 2017 loading-screen artwork are not implemented yet; the exact loading-screen frame needs to be supplied or confirmed before adding it.
 
-All code and visual assets should be original or properly licensed. This project is independent and is not affiliated with Garena.
+The project is independent and uses original or properly licensed assets; it is not affiliated with Garena.
