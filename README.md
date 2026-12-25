@@ -6,6 +6,7 @@ An independent, lightweight, classic-inspired 3D game prototype built with Godot
 - One compact test arena
 - One simple player character
 - Basic movement and jump
+- A nostalgic startup screen with the supplied 2018-style icon and a loading bar
 - Mobile-friendly Godot compatibility renderer
 
 ## Controls
