@@ -133,12 +133,12 @@ func _build_lobby() -> void:
     _label(self, "اختيار النمط" if not english else "SELECT MODE", Vector2(930, 414), Vector2(300, 30), 19, GOLD, true)
     _label(self, "باتل رويال  •  كلاسيكي" if not english else "BATTLE ROYALE  •  CLASSIC", Vector2(930, 450), Vector2(300, 28), 16, CREAM, true)
     _button(self, "ابدأ اللعب" if not english else "START", Vector2(950, 493), Vector2(260, 62), Callable(self, "_start_match"), true)
-    _button(self, "EN / AR", Vector2(1100, 112), Vector2(140, 42), Callable(self, "_toggle_language"))
     _label(self, "نسخة تجريبية من صنع المعجبين" if not english else "FAN-MADE CLASSIC PROJECT", Vector2(430, 680), Vector2(420, 22), 12, MUTED, true)
 
-func _toggle_language() -> void:
-    english = not english
+func _choose_language(use_english: bool) -> void:
+    english = use_english
     _build_lobby()
+    _open_page("settings")
 
 func _open_page(section: String) -> void:
     if is_instance_valid(page_panel):
@@ -156,11 +156,16 @@ func _open_page(section: String) -> void:
         "character": "ملف الشخصية والمظهر — هذه صفحة أولية قابلة للتطوير." if not english else "Character profile and appearance — starter page.",
         "vault": "الخزنة والملابس — صفحة أولية، دون عناصر شراء حقيقية." if not english else "Vault and outfits — starter page, no real purchases.",
         "events": "الأحداث والمهام الكلاسيكية." if not english else "Classic events and missions.",
-        "settings": "إعدادات المشروع. استعمل EN / AR لتغيير اللغة." if not english else "Project settings. Use EN / AR to switch language."
+        "settings": "الإعدادات الأساسية" if not english else "BASIC SETTINGS"
     }
     _label(page_panel, titles[section], Vector2(20, 24), Vector2(510, 42), 26, GOLD, true)
-    _label(page_panel, descriptions[section], Vector2(32, 105), Vector2(486, 90), 18, CREAM, true)
-    _button(page_panel, "رجوع" if not english else "BACK", Vector2(175, 225), Vector2(200, 48), Callable(self, "_close_page"))
+    _label(page_panel, descriptions[section], Vector2(32, 82), Vector2(486, 60), 18, CREAM, true)
+    if section == "settings":
+        _label(page_panel, "اللغة" if not english else "LANGUAGE", Vector2(42, 150), Vector2(150, 34), 17, GOLD)
+        _button(page_panel, "العربية" if not english else "ARABIC", Vector2(205, 145), Vector2(135, 44), Callable(self, "_choose_language").bind(false))
+        _button(page_panel, "English", Vector2(350, 145), Vector2(135, 44), Callable(self, "_choose_language").bind(true))
+        _label(page_panel, "سيتم تطبيق التغيير بعد إعادة تشغيل اللعبة." if not english else "Restart the game to apply the language.", Vector2(42, 195), Vector2(466, 30), 13, MUTED, true)
+    _button(page_panel, "رجوع" if not english else "BACK", Vector2(175, 245), Vector2(200, 42), Callable(self, "_close_page"))
 
 func _close_page() -> void:
     if is_instance_valid(page_panel):
