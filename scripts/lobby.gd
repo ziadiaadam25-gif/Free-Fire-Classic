@@ -319,6 +319,10 @@ func _show_lobby() -> void:
     # Right-side event/news shortcuts.
     _button(self, "الأحداث" if not english else "EVENTS", Vector2(1080, 112), Vector2(168, 46), Callable(self, "_open_menu_page").bind("الأحداث"))
     _button(self, "الأخبار" if not english else "NEWS", Vector2(1080, 166), Vector2(168, 46), Callable(self, "_open_menu_page").bind("الأخبار"))
+    # Safe character emotes for the classic lobby prototype.
+    _button(self, "تحية" if not english else "WAVE", Vector2(20, 485), Vector2(90, 42), Callable(self, "_play_wave"))
+    _button(self, "رقصة" if not english else "DANCE", Vector2(118, 485), Vector2(92, 42), Callable(self, "_play_dance"), true)
+    _button(self, "وقفة" if not english else "IDLE", Vector2(20, 533), Vector2(190, 38), Callable(self, "_reset_pose"))
     # Bottom mode selector and large orange START button.
     _panel(self, Vector2(875, 510), Vector2(370, 150), Color(0.025, 0.03, 0.035, 0.90), GOLD)
     _label(self, "اختيار النمط" if not english else "MODE SELECT", Vector2(895, 518), Vector2(330, 26), 16, GOLD, true)
@@ -429,7 +433,8 @@ func _build_lobby_world() -> void:
         var leg := CapsuleMesh.new()
         leg.radius = 0.145
         leg.height = 0.92
-        _mesh_node(actor, leg, pants, Vector3(side * 0.19, 0.48, 0))
+        var leg_node := _mesh_node(actor, leg, pants, Vector3(side * 0.19, 0.48, 0))
+        _lobby_leg_nodes.append({"node": leg_node, "side": side})
         var boot := BoxMesh.new()
         boot.size = Vector3(0.28, 0.16, 0.42)
         _mesh_node(actor, boot, boots, Vector3(side * 0.19, 0.12, -0.07))
@@ -438,6 +443,7 @@ func _build_lobby_world() -> void:
         arm.height = 0.82
         var arm_node := _mesh_node(actor, arm, jacket, Vector3(side * 0.43, 1.40, 0))
         arm_node.rotation.z = side * -0.22
+        _lobby_arm_nodes.append({"node": arm_node, "side": side})
         var hand := SphereMesh.new()
         hand.radius = 0.12
         _mesh_node(actor, hand, skin, Vector3(side * 0.49, 0.94, 0))
@@ -463,11 +469,47 @@ func _build_lobby_world() -> void:
     _lobby_actor = actor
 
 var _lobby_actor: Node3D
+var _lobby_arm_nodes: Array[Dictionary] = []
+var _lobby_leg_nodes: Array[Dictionary] = []
+var _lobby_anim := "idle"
+
+func _play_wave() -> void:
+    _lobby_anim = "wave"
+
+func _play_dance() -> void:
+    _lobby_anim = "dance"
+
+func _reset_pose() -> void:
+    _lobby_anim = "idle"
+    for item in _lobby_arm_nodes:
+        var arm_node: MeshInstance3D = item["node"]
+        var side: float = item["side"]
+        arm_node.rotation.z = side * -0.22
+    for item in _lobby_leg_nodes:
+        var leg_node: MeshInstance3D = item["node"]
+        leg_node.rotation.z = 0.0
 
 func _process(delta: float) -> void:
     if is_instance_valid(_lobby_actor):
-        _lobby_actor.rotation.y = sin(Time.get_ticks_msec() * 0.00045) * 0.10
-        _lobby_actor.position.y = 0.28 + sin(Time.get_ticks_msec() * 0.0017) * 0.018
+        var t := Time.get_ticks_msec() * 0.001
+        _lobby_actor.rotation.y = sin(t * 0.45) * 0.06
+        _lobby_actor.position.y = 0.28 + sin(t * 1.7) * 0.012
+        for item in _lobby_arm_nodes:
+            var arm_node: MeshInstance3D = item["node"]
+            var side: float = item["side"]
+            if _lobby_anim == "wave" and side > 0.0:
+                arm_node.rotation.z = 1.15 + sin(t * 7.0) * 0.30
+            elif _lobby_anim == "dance":
+                arm_node.rotation.z = side * (0.78 + sin(t * 5.2 + side) * 0.30)
+            else:
+                arm_node.rotation.z = side * -0.22
+        for item in _lobby_leg_nodes:
+            var leg_node: MeshInstance3D = item["node"]
+            var side: float = item["side"]
+            if _lobby_anim == "dance":
+                leg_node.rotation.z = sin(t * 5.2 + side) * 0.22
+            else:
+                leg_node.rotation.z = 0.0
 
 func _open_settings() -> void:
     _open_menu_page("الإعدادات")
