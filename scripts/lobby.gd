@@ -599,7 +599,7 @@ func _make_3d_character_preview() -> void:
         var animation := _find_preview_animation(adam_instance)
         if animation != null:
             for animation_name in animation.get_animation_list():
-                var n := animation_name.to_lower()
+                var n: String = str(animation_name).to_lower()
                 if n.contains("idle") or n.contains("stand") or n.contains("breath"):
                     animation.play(animation_name)
                     break
