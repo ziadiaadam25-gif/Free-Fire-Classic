@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620">
+<rect width="900" height="620" fill="#08090d"/>
+<g transform="translate(450 260)" fill="none" stroke="#e52b32" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-145 65 C-190 10 -165 -100 -95 -135 C-35 -165 35 -145 65 -95 C105 -35 75 35 25 60 C-20 83 -65 65 -75 25 C-88 -22 -35 -65 5 -38 C25 -25 25 0 8 10"/>
+<path d="M-115 105 C-60 150 35 155 105 95"/>
+</g>
+<text x="450" y="500" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="bold" letter-spacing="8" fill="#f2f2f2">GARENA</text>
+<text x="450" y="550" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" letter-spacing="5" fill="#9ca3af">FREE FIRE CLASSIC</text>
+</svg>

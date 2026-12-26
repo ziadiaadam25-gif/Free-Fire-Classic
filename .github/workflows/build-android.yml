@@ -14,25 +14,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download and verify game artwork
-        run: |
-          apt-get update
-          apt-get install -y curl python3
-          mkdir -p assets
-          curl -fL --retry 3 --connect-timeout 20 -A "Mozilla/5.0 FreeFireClassicBuild/1.0" "https://commons.wikimedia.org/wiki/Special:Redirect/file/Garena_Sea_Ltd.jpg" -o assets/garena_logo.jpg
-          python3 - <<'PY'
-          from pathlib import Path
-          checks = {
-              "assets/garena_logo.jpg": bytes.fromhex("ffd8ff"),
-          }
-          for name, magic in checks.items():
-              data = Path(name).read_bytes()
-              if not data.startswith(magic):
-                  raise SystemExit(f"Downloaded file is not the expected image format: {name}")
-              if len(data) < 2048:
-                  raise SystemExit(f"Downloaded image is unexpectedly small: {name}")
-          PY
-
       - name: Install Android SDK packages and export templates
         env:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
@@ -74,12 +55,6 @@ jobs:
             echo "Godot import reported an error."
             exit 1
           fi
-          for asset in garena_logo; do
-            if ! find .godot/imported -maxdepth 1 -name "${asset}-*.ctex" -print -quit | grep -q .; then
-              echo "Required image was not imported: ${asset}"
-              exit 1
-            fi
-          done
           godot --headless --path . --check-only --script res://scripts/lobby.gd 2>&1 | tee /tmp/lobby-check.log
           if grep -E "SCRIPT ERROR:|ERROR:" /tmp/lobby-check.log; then
             echo "Lobby script validation failed."

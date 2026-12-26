@@ -116,7 +116,7 @@ func _show_garena_intro() -> void:
     black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(black)
     var logo := TextureRect.new()
-    logo.texture = load("res://assets/garena_logo.jpg")
+    logo.texture = load("res://assets/garena_logo.svg")
     logo.set_anchors_preset(Control.PRESET_CENTER)
     logo.position = Vector2(-190, -150)
     logo.size = Vector2(380, 300)
