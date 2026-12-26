@@ -26,6 +26,7 @@ var gender_option: OptionButton
 
 func _ready() -> void:
     account_store.load(ACCOUNT_FILE)
+    await _show_garena_intro()
     await _show_loading("جاري تشغيل Free Fire Classic...")
     if await _restore_session():
         await _show_loading("جاري تحميل ملف اللاعب...")
@@ -108,46 +109,82 @@ func _clear() -> void:
     content_box = null
     status_label = null
 
+func _show_garena_intro() -> void:
+    _clear()
+    var black := ColorRect.new()
+    black.color = Color.BLACK
+    black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(black)
+    var mark := Panel.new()
+    mark.set_anchors_preset(Control.PRESET_CENTER)
+    mark.position = Vector2(-86, -112)
+    mark.size = Vector2(172, 172)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.76, 0.08, 0.10)
+    style.set_corner_radius_all(86)
+    mark.add_theme_stylebox_override("panel", style)
+    add_child(mark)
+    var symbol := Label.new()
+    symbol.text = "G"
+    symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    symbol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    symbol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    symbol.add_theme_font_size_override("font_size", 112)
+    symbol.add_theme_color_override("font_color", WHITE)
+    mark.add_child(symbol)
+    var word := Label.new()
+    word.text = "GARENA"
+    word.set_anchors_preset(Control.PRESET_CENTER)
+    word.position = Vector2(-180, 80)
+    word.size = Vector2(360, 55)
+    word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    word.add_theme_font_size_override("font_size", 38)
+    word.add_theme_color_override("font_color", WHITE)
+    add_child(word)
+    await get_tree().create_timer(1.5).timeout
+
 func _show_loading(message: String) -> void:
     _clear()
-    _background()
-    var title := Label.new()
-    title.text = "FREE FIRE CLASSIC"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 38)
-    title.add_theme_color_override("font_color", GOLD)
-    title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    title.position = Vector2(-300, -82)
-    title.size = Vector2(600, 56)
-    add_child(title)
+    var art := TextureRect.new()
+    art.texture = load("res://assets/season7_loading_art.svg")
+    art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    add_child(art)
+    var shade := ColorRect.new()
+    shade.color = Color(0.015, 0.02, 0.03, 0.24)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(shade)
     var sub := Label.new()
     sub.text = message
     sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    sub.add_theme_font_size_override("font_size", 19)
+    sub.add_theme_font_size_override("font_size", 18)
     sub.add_theme_color_override("font_color", WHITE)
-    sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    sub.position = Vector2(-300, 5)
-    sub.size = Vector2(600, 36)
+    sub.anchor_left = 0.08
+    sub.anchor_right = 0.92
+    sub.anchor_top = 0.84
+    sub.anchor_bottom = 0.90
     add_child(sub)
     var bar := ProgressBar.new()
     bar.min_value = 0
     bar.max_value = 100
     bar.value = 0
     bar.show_percentage = true
-    bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    bar.position = Vector2(-260, 70)
-    bar.size = Vector2(520, 22)
+    bar.anchor_left = 0.06
+    bar.anchor_right = 0.94
+    bar.anchor_top = 0.92
+    bar.anchor_bottom = 0.965
     var fill := StyleBoxFlat.new()
-    fill.bg_color = GOLD
-    fill.set_corner_radius_all(6)
+    fill.bg_color = Color(0.88, 0.16, 0.12)
+    fill.set_corner_radius_all(3)
     bar.add_theme_stylebox_override("fill", fill)
     var track := StyleBoxFlat.new()
-    track.bg_color = Color(0.08, 0.10, 0.13, 0.95)
-    track.set_corner_radius_all(6)
+    track.bg_color = Color(0.06, 0.07, 0.09, 0.95)
+    track.set_corner_radius_all(3)
     bar.add_theme_stylebox_override("background", track)
     add_child(bar)
     var tween := create_tween()
-    tween.tween_property(bar, "value", 100.0, 1.8)
+    tween.tween_property(bar, "value", 100.0, 2.2)
     await tween.finished
 
 func _make_screen(title_text: String, subtitle_text: String = "") -> VBoxContainer:
