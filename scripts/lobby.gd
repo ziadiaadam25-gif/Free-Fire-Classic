@@ -115,38 +115,29 @@ func _show_garena_intro() -> void:
     black.color = Color.BLACK
     black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(black)
-    var mark := Panel.new()
-    mark.set_anchors_preset(Control.PRESET_CENTER)
-    mark.position = Vector2(-86, -112)
-    mark.size = Vector2(172, 172)
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.76, 0.08, 0.10)
-    style.set_corner_radius_all(86)
-    mark.add_theme_stylebox_override("panel", style)
-    add_child(mark)
-    var symbol := Label.new()
-    symbol.text = "G"
-    symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    symbol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    symbol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    symbol.add_theme_font_size_override("font_size", 112)
-    symbol.add_theme_color_override("font_color", WHITE)
-    mark.add_child(symbol)
+    var logo := TextureRect.new()
+    logo.texture = load("res://assets/garena_logo.jpg")
+    logo.set_anchors_preset(Control.PRESET_CENTER)
+    logo.position = Vector2(-135, -170)
+    logo.size = Vector2(270, 215)
+    logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    add_child(logo)
     var word := Label.new()
     word.text = "GARENA"
     word.set_anchors_preset(Control.PRESET_CENTER)
-    word.position = Vector2(-180, 80)
+    word.position = Vector2(-180, 65)
     word.size = Vector2(360, 55)
     word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     word.add_theme_font_size_override("font_size", 38)
-    word.add_theme_color_override("font_color", WHITE)
+    word.add_theme_color_override("font_color", Color(0.88, 0.08, 0.12))
     add_child(word)
-    await get_tree().create_timer(1.5).timeout
+    await get_tree().create_timer(1.8).timeout
 
 func _show_loading(message: String) -> void:
     _clear()
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.svg")
+    art.texture = load("res://assets/season7_loading_art.jpg")
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -156,7 +147,7 @@ func _show_loading(message: String) -> void:
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(shade)
     var sub := Label.new()
-    sub.text = message
+    sub.text = message + "\nELITE PASS 7 • STEAMPUNK REVOLUTION • DECEMBER 2018"
     sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     sub.add_theme_font_size_override("font_size", 18)
     sub.add_theme_color_override("font_color", WHITE)
@@ -172,8 +163,9 @@ func _show_loading(message: String) -> void:
     bar.show_percentage = true
     bar.anchor_left = 0.06
     bar.anchor_right = 0.94
-    bar.anchor_top = 0.92
-    bar.anchor_bottom = 0.965
+    bar.anchor_top = 0.925
+    bar.anchor_bottom = 0.975
+    bar.custom_minimum_size = Vector2(0, 22)
     var fill := StyleBoxFlat.new()
     fill.bg_color = Color(0.88, 0.16, 0.12)
     fill.set_corner_radius_all(3)
@@ -184,7 +176,7 @@ func _show_loading(message: String) -> void:
     bar.add_theme_stylebox_override("background", track)
     add_child(bar)
     var tween := create_tween()
-    tween.tween_property(bar, "value", 100.0, 2.2)
+    tween.tween_property(bar, "value", 100.0, 3.0)
     await tween.finished
 
 func _make_screen(title_text: String, subtitle_text: String = "") -> VBoxContainer:
@@ -529,7 +521,8 @@ func _show_lobby() -> void:
     start_style.set_corner_radius_all(8)
     start_btn.add_theme_stylebox_override("normal", start_style)
     start_btn.add_theme_stylebox_override("hover", start_style)
-    start_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
+    start_btn.text = "START • قريباً"
+    start_btn.pressed.connect(_notify_training_pending)
     mode_box.add_child(start_btn)
 
     var bottom := HBoxContainer.new()
@@ -544,7 +537,7 @@ func _show_lobby() -> void:
     _lobby_menu_button(bottom, "خروج", _logout)
 
     var status := Label.new()
-    status.text = "ردهة تجريبية — بعض القوائم شكلية ولم تُفعّل بعد"
+    status.text = "ردهة Free Fire Classic • ساحة التدريب قيد التجهيز"
     status.anchor_left = 0.25
     status.anchor_right = 0.68
     status.anchor_top = 0.80
@@ -553,6 +546,10 @@ func _show_lobby() -> void:
     status.add_theme_font_size_override("font_size", 14)
     status.add_theme_color_override("font_color", WHITE)
     add_child(status)
+    status_label = status
+
+func _notify_training_pending() -> void:
+    _set_status("ساحة التدريب لم تجهز بعد. بقيت في اللوبي حتى لا تظهر شاشة الاختبار القديمة.")
 
 func _make_3d_character_preview() -> void:
     var holder := SubViewportContainer.new()
