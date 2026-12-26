@@ -259,9 +259,14 @@ func _set_status(message: String) -> void:
         status_label.text = message
 
 func _show_welcome() -> void:
-    _make_screen("FREE FIRE CLASSIC", "مرحباً بك — اختر طريقة الدخول")
-    _add_button("تسجيل الدخول", _show_login)
-    _add_button("إنشاء حساب جديد", _show_signup)
+    # Show email and password fields immediately, so players don't have to
+    # hunt for a separate login screen.
+    _make_screen("FREE FIRE CLASSIC", "تسجيل الدخول أو إنشاء حساب بالبريد الإلكتروني")
+    login_email_input = _add_field("اكتب البريد الإلكتروني / Gmail")
+    login_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+    login_pass_input = _add_field("اكتب كلمة السر", true)
+    _add_button("تسجيل الدخول", _do_login)
+    _add_button("إنشاء حساب جديد وإرسال رسالة التحقق", _show_signup, true)
     _add_button("اللعب كضيف", _start_guest, true)
     _add_button("خروج", func(): get_tree().quit(), true)
 
