@@ -5,12 +5,25 @@ extends Control
 var english := false
 var page_panel: Panel
 var current_page := "welcome"
+var account_store := ConfigFile.new()
+var session_username := ""
+var login_user_input: LineEdit
+var login_pass_input: LineEdit
+var signup_user_input: LineEdit
+var signup_pass_input: LineEdit
+var signup_confirm_input: LineEdit
+const ACCOUNT_FILE := "user://classic_accounts.cfg"
 const GOLD := Color(1.0, 0.68, 0.16)
 const WHITE := Color(0.95, 0.95, 0.92)
 const MUTED := Color(0.70, 0.73, 0.75)
 
 func _ready() -> void:
-    _show_welcome()
+    account_store.load(ACCOUNT_FILE)
+    session_username = str(account_store.get_value("session", "username", ""))
+    if session_username != "" and account_store.has_section_key("accounts", session_username):
+        _show_lobby()
+    else:
+        _show_welcome()
 
 func _label(parent: Node, value: String, pos: Vector2, box_size: Vector2, font_size: int, color: Color, centered := false) -> Label:
     var item := Label.new()
@@ -142,13 +155,14 @@ func _show_login() -> void:
     _background()
     _panel(self, Vector2(390, 120), Vector2(500, 430), Color(0.025, 0.03, 0.035, 0.96), GOLD)
     _label(self, "تسجيل الدخول" if not english else "ACCOUNT LOGIN", Vector2(425, 140), Vector2(430, 45), 26, GOLD, true)
-    _label(self, "البريد الإلكتروني / اسم المستخدم" if not english else "EMAIL / USERNAME", Vector2(445, 205), Vector2(390, 30), 15, WHITE)
+    _label(self, "اسم المستخدم" if not english else "USERNAME", Vector2(445, 205), Vector2(390, 30), 15, WHITE)
     var user := LineEdit.new()
     user.position = Vector2(445, 240)
     user.size = Vector2(390, 48)
-    user.placeholder_text = "Email or username"
+    user.placeholder_text = "Username"
     _style_input(user)
     add_child(user)
+    login_user_input = user
     _label(self, "كلمة السر" if not english else "PASSWORD", Vector2(445, 305), Vector2(390, 30), 15, WHITE)
     var pass := LineEdit.new()
     pass.position = Vector2(445, 340)
@@ -157,7 +171,8 @@ func _show_login() -> void:
     pass.secret = true
     _style_input(pass)
     add_child(pass)
-    _button(self, "دخول" if not english else "LOGIN", Vector2(475, 405), Vector2(330, 55), Callable(self, "_show_lobby"), true)
+    login_pass_input = pass
+    _button(self, "دخول" if not english else "LOGIN", Vector2(475, 405), Vector2(330, 55), Callable(self, "_login_account"), true)
     _button(self, "إنشاء حساب" if not english else "CREATE ACCOUNT", Vector2(475, 470), Vector2(330, 42), Callable(self, "_show_signup"))
     _button(self, "رجوع" if not english else "BACK", Vector2(540, 520), Vector2(200, 36), Callable(self, "_show_login_choices"))
     _bottom_language_bar()
@@ -168,20 +183,26 @@ func _show_signup() -> void:
     _background()
     _panel(self, Vector2(390, 95), Vector2(500, 485), Color(0.025, 0.03, 0.035, 0.96), GOLD)
     _label(self, "إنشاء حساب جديد" if not english else "CREATE ACCOUNT", Vector2(425, 115), Vector2(430, 45), 26, GOLD, true)
-    var fields := ["اسم اللاعب" if not english else "PLAYER NAME", "البريد الإلكتروني" if not english else "EMAIL", "كلمة السر" if not english else "PASSWORD", "تأكيد كلمة السر" if not english else "CONFIRM PASSWORD"]
-    var y := 175
+    var fields := ["اسم المستخدم" if not english else "USERNAME", "كلمة السر" if not english else "PASSWORD", "تأكيد كلمة السر" if not english else "CONFIRM PASSWORD"]
+    var y := 210
     for i in range(fields.size()):
         _label(self, fields[i], Vector2(445, y), Vector2(390, 25), 14, WHITE)
         var input := LineEdit.new()
         input.position = Vector2(445, y + 28)
         input.size = Vector2(390, 42)
         input.placeholder_text = fields[i]
-        if i >= 2:
+        if i >= 1:
             input.secret = true
+        if i == 0:
+            signup_user_input = input
+        elif i == 1:
+            signup_pass_input = input
+        else:
+            signup_confirm_input = input
         _style_input(input)
         add_child(input)
-        y += 83
-    _button(self, "إنشاء الحساب" if not english else "CREATE", Vector2(475, 510), Vector2(330, 50), Callable(self, "_show_lobby"), true)
+        y += 105
+    _button(self, "إنشاء الحساب" if not english else "CREATE", Vector2(475, 510), Vector2(330, 50), Callable(self, "_create_account"), true)
     _button(self, "رجوع" if not english else "BACK", Vector2(540, 565), Vector2(200, 32), Callable(self, "_show_login_choices"))
     _bottom_language_bar()
 
@@ -203,7 +224,7 @@ func _show_lobby() -> void:
     _panel(self, Vector2(16, 12), Vector2(1248, 64), Color(0.025, 0.03, 0.035, 0.90))
     _label(self, "FREE FIRE", Vector2(28, 17), Vector2(170, 32), 24, GOLD)
     _label(self, "CLASSIC FAN PROJECT", Vector2(30, 43), Vector2(190, 20), 11, MUTED)
-    _label(self, "PLAYER: ZINIX", Vector2(800, 18), Vector2(170, 28), 16, WHITE, true)
+    _label(self, "PLAYER: " + session_username.to_upper(), Vector2(800, 18), Vector2(220, 28), 16, WHITE, true)
     _label(self, "LV. 1", Vector2(810, 42), Vector2(150, 20), 12, MUTED, true)
     _panel(self, Vector2(1000, 22), Vector2(105, 38), Color(0.12, 0.12, 0.12))
     _label(self, "◈ 0", Vector2(1002, 23), Vector2(101, 36), 15, GOLD, true)
@@ -220,5 +241,38 @@ func _show_lobby() -> void:
     _panel(self, Vector2(925, 425), Vector2(320, 160), Color(0.025, 0.03, 0.035, 0.94))
     _label(self, "اختيار النمط" if not english else "MODE", Vector2(945, 435), Vector2(280, 28), 17, GOLD, true)
     _label(self, "كلاسيكي" if not english else "CLASSIC", Vector2(945, 468), Vector2(280, 28), 14, WHITE, true)
-    _button(self, "START  ▶", Vector2(950, 505), Vector2(270, 66), Callable(self, "_show_login_choices"), true)
+    _button(self, "START  ▶", Vector2(950, 505), Vector2(270, 66), Callable(self, "_show_lobby"), true)
+    _button(self, "تسجيل خروج" if not english else "LOG OUT", Vector2(1080, 90), Vector2(165, 35), Callable(self, "_logout"))
     _bottom_language_bar()
+
+func _create_account() -> void:
+    var username := signup_user_input.text.strip_edges()
+    var password := signup_pass_input.text
+    if username.length() < 3 or password.length() < 4 or password != signup_confirm_input.text:
+        _label(self, "تأكد من اليوزر والباسورد والتأكيد" if not english else "Check username, password and confirmation", Vector2(420, 620), Vector2(460, 30), 15, GOLD, true)
+        return
+    if account_store.has_section_key("accounts", username):
+        _label(self, "اسم المستخدم موجود" if not english else "USERNAME ALREADY EXISTS", Vector2(420, 620), Vector2(460, 30), 15, GOLD, true)
+        return
+    account_store.set_value("accounts", username, password.sha256_text())
+    account_store.set_value("session", "username", username)
+    account_store.save(ACCOUNT_FILE)
+    session_username = username
+    _show_lobby()
+
+func _login_account() -> void:
+    var username := login_user_input.text.strip_edges()
+    var password_hash := login_pass_input.text.sha256_text()
+    if account_store.has_section_key("accounts", username) and str(account_store.get_value("accounts", username, "")) == password_hash:
+        account_store.set_value("session", "username", username)
+        account_store.save(ACCOUNT_FILE)
+        session_username = username
+        _show_lobby()
+    else:
+        _label(self, "اليوزر أو الباسورد غالط" if not english else "WRONG USERNAME OR PASSWORD", Vector2(420, 600), Vector2(460, 30), 15, GOLD, true)
+
+func _logout() -> void:
+    account_store.set_value("session", "username", "")
+    account_store.save(ACCOUNT_FILE)
+    session_username = ""
+    _show_login_choices()
