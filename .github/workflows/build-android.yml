@@ -55,9 +55,12 @@ jobs:
             echo "Godot import reported an error."
             exit 1
           fi
-          godot --headless --path . --check-only --script res://scripts/lobby.gd 2>&1 | tee /tmp/lobby-check.log
-          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/lobby-check.log; then
-            echo "Lobby script validation failed."
+          # Run the actual project so project.godot autoloads (including ClassicData)
+          # are initialized. --check-only --script bypasses project autoloads and
+          # incorrectly reports valid autoload names as missing identifiers.
+          godot --headless --path . --quit-after 8 2>&1 | tee /tmp/project-start.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/project-start.log; then
+            echo "Godot project startup validation failed."
             exit 1
           fi
           godot --headless --path . --check-only --script res://scripts/classic_game_data.gd 2>&1 | tee /tmp/data-check.log
