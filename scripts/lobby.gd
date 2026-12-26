@@ -22,8 +22,9 @@ const MUTED := Color(0.70, 0.73, 0.75)
 
 func _ready() -> void:
     account_store.load(ACCOUNT_FILE)
-    var restored := await _restore_session()
+    # Draw a visible startup screen immediately; never wait on mobile network first.
     await _show_loading()
+    var restored := await _restore_session()
     if restored:
         _show_lobby()
     else:
@@ -31,6 +32,7 @@ func _ready() -> void:
 
 func _auth_request(method: int, endpoint: String, payload: Dictionary = {}, access_token: String = "") -> Dictionary:
     var http := HTTPRequest.new()
+    http.timeout = 12.0
     add_child(http)
     var headers := PackedStringArray([
         "apikey: " + SUPABASE_PUBLISHABLE_KEY,
