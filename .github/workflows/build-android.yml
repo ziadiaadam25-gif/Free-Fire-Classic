@@ -52,7 +52,7 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Configure Godot Android paths
+      - name: Import assets and validate Godot project
         env:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
           ANDROID_HOME: /usr/lib/android-sdk
@@ -62,7 +62,27 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
           test -f "$HOME/.config/godot/debug.keystore"
-          godot --headless --editor --path . --quit
+          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/godot-import.log; then
+            echo "Godot import reported an error."
+            exit 1
+          fi
+          for asset in garena_logo season7_loading_art classic_lobby_background; do
+            if ! find .godot/imported -maxdepth 1 -name "${asset}-*.ctex" -print -quit | grep -q .; then
+              echo "Required image was not imported: ${asset}"
+              exit 1
+            fi
+          done
+          godot --headless --path . --check-only --script res://scripts/lobby.gd 2>&1 | tee /tmp/lobby-check.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/lobby-check.log; then
+            echo "Lobby script validation failed."
+            exit 1
+          fi
+          godot --headless --path . --check-only --script res://scripts/classic_game_data.gd 2>&1 | tee /tmp/data-check.log
+          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/data-check.log; then
+            echo "Game data script validation failed."
+            exit 1
+          fi
 
       - name: Export debug APK
         env:

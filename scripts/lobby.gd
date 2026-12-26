@@ -585,7 +585,7 @@ func _make_3d_character_preview() -> void:
         if has_bounds:
             var center := bounds.get_center()
             adam_instance.position -= center
-            var max_dim := max(bounds.size.x, max(bounds.size.y, bounds.size.z))
+            var max_dim: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
             if max_dim > 0.001:
                 adam_instance.scale = Vector3.ONE * (2.15 / max_dim)
         var animation := _find_preview_animation(adam_instance)
