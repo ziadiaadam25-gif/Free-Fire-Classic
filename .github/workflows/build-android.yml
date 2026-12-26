@@ -16,6 +16,8 @@ jobs:
 
       - name: Download the original Garena logo and Season 7 loading artwork
         run: |
+          apt-get update
+          apt-get install -y curl
           curl -fL --retry 3 --connect-timeout 20 "https://upload.wikimedia.org/wikipedia/commons/d/d2/Garena_Sea_Ltd.jpg" -o assets/garena_logo.jpg
           curl -fL --retry 3 --connect-timeout 20 "https://pbs.twimg.com/media/DtX4Pf-VsAEqezr.jpg" -o assets/season7_loading_art.jpg
           test -s assets/garena_logo.jpg
