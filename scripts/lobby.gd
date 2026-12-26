@@ -591,33 +591,65 @@ func _make_3d_character_preview() -> void:
     stage.add_child(fill)
 
     var avatar := Node3D.new()
-    avatar.name = "Adam_3D_BasePrototype"
+    avatar.name = "Adam_3D"
     stage.add_child(avatar)
 
-    var skin := StandardMaterial3D.new()
-    skin.albedo_color = Color(0.78, 0.57, 0.40)
-    var shirt := StandardMaterial3D.new()
-    shirt.albedo_color = Color(0.91, 0.92, 0.88)
-    var pants := StandardMaterial3D.new()
-    pants.albedo_color = Color(0.18, 0.25, 0.34)
-    var shoes := StandardMaterial3D.new()
-    shoes.albedo_color = Color(0.10, 0.11, 0.13)
-    var hair := StandardMaterial3D.new()
-    hair.albedo_color = Color(0.10, 0.09, 0.08)
+    var model_resource := load("res://assets/characters/adam.glb")
+    if model_resource is PackedScene:
+        var adam_scene := model_resource as PackedScene
+        var adam_instance := adam_scene.instantiate()
+        avatar.add_child(adam_instance)
+        var bounds := AABB()
+        var has_bounds := false
+        var meshes: Array[MeshInstance3D] = []
+        _collect_preview_meshes(adam_instance, meshes)
+        for mesh_node in meshes:
+            var mesh_bounds := mesh_node.global_transform * mesh_node.get_aabb()
+            if not has_bounds:
+                bounds = mesh_bounds
+                has_bounds = true
+            else:
+                bounds = bounds.merge(mesh_bounds)
+        if has_bounds:
+            var center := bounds.get_center()
+            adam_instance.position -= center
+            var max_dim := max(bounds.size.x, max(bounds.size.y, bounds.size.z))
+            if max_dim > 0.001:
+                adam_instance.scale = Vector3.ONE * (2.15 / max_dim)
+        var animation := _find_preview_animation(adam_instance)
+        if animation != null:
+            for animation_name in animation.get_animation_list():
+                var n := animation_name.to_lower()
+                if n.contains("idle") or n.contains("stand") or n.contains("breath"):
+                    animation.play(animation_name)
+                    break
+    else:
+        var warning := Label.new()
+        warning.text = "تعذّر تحميل مجسّم آدم GLB"
+        warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        warning.anchor_left = 0.2
+        warning.anchor_right = 0.8
+        warning.anchor_top = 0.72
+        warning.anchor_bottom = 0.80
+        add_child(warning)
 
-    _preview_capsule(avatar, "Body", Vector3(0, 1.18, 0), Vector3(0.38, 0.48, 0.22), shirt)
-    _preview_sphere(avatar, "Head", Vector3(0, 1.88, 0), Vector3(0.22, 0.27, 0.20), skin)
-    _preview_sphere(avatar, "Hair", Vector3(0, 2.06, -0.01), Vector3(0.22, 0.12, 0.20), hair)
-    _preview_capsule(avatar, "LeftArm", Vector3(-0.43, 1.22, 0), Vector3(0.12, 0.38, 0.12), shirt)
-    _preview_capsule(avatar, "RightArm", Vector3(0.43, 1.22, 0), Vector3(0.12, 0.38, 0.12), shirt)
-    _preview_capsule(avatar, "LeftLeg", Vector3(-0.16, 0.53, 0), Vector3(0.15, 0.48, 0.15), pants)
-    _preview_capsule(avatar, "RightLeg", Vector3(0.16, 0.53, 0), Vector3(0.15, 0.48, 0.15), pants)
-    _preview_box(avatar, "LeftShoe", Vector3(-0.16, 0.08, 0.08), Vector3(0.19, 0.12, 0.32), shoes)
-    _preview_box(avatar, "RightShoe", Vector3(0.16, 0.08, 0.08), Vector3(0.19, 0.12, 0.32), shoes)
-
-    # Continuous full turn for preview.
     var turn := create_tween().set_loops()
     turn.tween_property(avatar, "rotation:y", TAU, 8.0).from(0.0)
+
+func _collect_preview_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
+    if node is MeshInstance3D:
+        output.append(node as MeshInstance3D)
+    for child in node.get_children():
+        _collect_preview_meshes(child, output)
+
+func _find_preview_animation(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_preview_animation(child)
+        if found != null:
+            return found
+    return null
 
 func _preview_capsule(parent: Node3D, node_name: String, pos: Vector3, scale_value: Vector3, material: Material) -> void:
     var mesh_node := MeshInstance3D.new()
