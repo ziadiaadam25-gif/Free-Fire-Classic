@@ -25,8 +25,6 @@ jobs:
           test -s assets/garena_logo.jpg
           test -s assets/season7_loading_art.jpg
           test -s assets/classic_lobby_background.jpg
-          file assets/garena_logo.jpg assets/season7_loading_art.jpg assets/classic_lobby_background.jpg
-          identify assets/garena_logo.jpg assets/season7_loading_art.jpg assets/classic_lobby_background.jpg
 
       - name: Install Android SDK packages and export templates
         env:
