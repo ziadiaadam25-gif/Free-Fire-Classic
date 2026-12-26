@@ -1,15 +1,16 @@
 extends Control
 
-# Original fan-made lobby inspired by the classic Free Fire layout shown in the user's recordings.
-# It is not an official Garena client and does not include Garena's proprietary 3D assets.
+# Fan-made classic-style lobby and account-flow UI prototype.
+# No official Garena assets or real account backend are included.
 var english := false
 var page_panel: Panel
+var current_page := "welcome"
 const GOLD := Color(1.0, 0.68, 0.16)
 const WHITE := Color(0.95, 0.95, 0.92)
 const MUTED := Color(0.70, 0.73, 0.75)
 
 func _ready() -> void:
-    _build_lobby()
+    _show_welcome()
 
 func _label(parent: Node, value: String, pos: Vector2, box_size: Vector2, font_size: int, color: Color, centered := false) -> Label:
     var item := Label.new()
@@ -42,7 +43,7 @@ func _button(parent: Node, value: String, pos: Vector2, box_size: Vector2, callb
     item.text = value
     item.position = pos
     item.size = box_size
-    item.add_theme_font_size_override("font_size", 19 if primary else 15)
+    item.add_theme_font_size_override("font_size", 19 if primary else 16)
     item.add_theme_color_override("font_color", Color(0.10, 0.09, 0.07) if primary else WHITE)
     var normal := StyleBoxFlat.new()
     normal.bg_color = GOLD if primary else Color(0.055, 0.065, 0.075, 0.94)
@@ -57,139 +58,167 @@ func _button(parent: Node, value: String, pos: Vector2, box_size: Vector2, callb
     parent.add_child(item)
     return item
 
-func _build_lobby() -> void:
+func _clear() -> void:
     for child in get_children():
         child.queue_free()
     page_panel = null
 
+func _background() -> void:
     var bg := ColorRect.new()
-    bg.color = Color(0.045, 0.055, 0.065)
+    bg.color = Color(0.035, 0.045, 0.055)
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
-
-    # Smoky sunset / battlefield backdrop, made from layered original shapes.
     var sky := ColorRect.new()
     sky.position = Vector2(0, 0)
-    sky.size = Vector2(1280, 430)
-    sky.color = Color(0.16, 0.12, 0.10)
+    sky.size = Vector2(1280, 450)
+    sky.color = Color(0.17, 0.12, 0.095)
     add_child(sky)
-    var distant := ColorRect.new()
-    distant.position = Vector2(0, 360)
-    distant.size = Vector2(1280, 170)
-    distant.color = Color(0.12, 0.12, 0.11)
-    add_child(distant)
-    var floor := ColorRect.new()
-    floor.position = Vector2(0, 520)
-    floor.size = Vector2(1280, 200)
-    floor.color = Color(0.075, 0.085, 0.08)
-    add_child(floor)
-    var light := ColorRect.new()
-    light.position = Vector2(470, 120)
-    light.size = Vector2(330, 420)
-    light.color = Color(0.38, 0.20, 0.09, 0.22)
-    add_child(light)
+    var hills := ColorRect.new()
+    hills.position = Vector2(0, 390)
+    hills.size = Vector2(1280, 160)
+    hills.color = Color(0.105, 0.105, 0.095)
+    add_child(hills)
+    var ground := ColorRect.new()
+    ground.position = Vector2(0, 540)
+    ground.size = Vector2(1280, 180)
+    ground.color = Color(0.055, 0.065, 0.06)
+    add_child(ground)
+    # Decorative warm light, not a logo or app badge.
+    var glow := ColorRect.new()
+    glow.position = Vector2(470, 90)
+    glow.size = Vector2(340, 430)
+    glow.color = Color(0.35, 0.17, 0.075, 0.22)
+    add_child(glow)
 
-    # Top account strip and currency, similar placement to the reference recording.
+func _show_welcome() -> void:
+    current_page = "welcome"
+    _clear()
+    _background()
+    _label(self, "FREE FIRE CLASSIC", Vector2(400, 120), Vector2(480, 70), 38, GOLD, true)
+    _label(self, "2018-INSPIRED FAN PROJECT", Vector2(430, 184), Vector2(420, 30), 16, WHITE, true)
+    _label(self, "واجهة كلاسيكية تجريبية", Vector2(430, 220), Vector2(420, 30), 18, MUTED, true)
+    _panel(self, Vector2(430, 300), Vector2(420, 220), Color(0.025, 0.03, 0.035, 0.92), GOLD)
+    _label(self, "مرحباً بعودتك" if not english else "WELCOME BACK", Vector2(455, 320), Vector2(370, 45), 25, WHITE, true)
+    _label(self, "اضغط START للمتابعة" if not english else "PRESS START TO CONTINUE", Vector2(455, 375), Vector2(370, 32), 16, MUTED, true)
+    _button(self, "START  ▶", Vector2(490, 430), Vector2(300, 65), Callable(self, "_show_login_choices"), true)
+    _bottom_language_bar()
+
+func _bottom_language_bar() -> void:
+    _panel(self, Vector2(0, 660), Vector2(1280, 60), Color(0.02, 0.025, 0.03, 0.95), Color(0.20, 0.22, 0.24))
+    _label(self, "اللغة" if not english else "LANGUAGE", Vector2(30, 670), Vector2(100, 36), 15, MUTED)
+    _button(self, "العربية", Vector2(145, 670), Vector2(120, 38), Callable(self, "_set_language").bind(false))
+    _button(self, "English", Vector2(275, 670), Vector2(120, 38), Callable(self, "_set_language").bind(true))
+    _label(self, "CLASSIC FAN PROJECT", Vector2(900, 670), Vector2(330, 36), 12, MUTED, true)
+
+func _set_language(use_english: bool) -> void:
+    english = use_english
+    if current_page == "welcome":
+        _show_welcome()
+    elif current_page == "choices":
+        _show_login_choices()
+    elif current_page == "login":
+        _show_login()
+    elif current_page == "signup":
+        _show_signup()
+    else:
+        _show_lobby()
+
+func _show_login_choices() -> void:
+    current_page = "choices"
+    _clear()
+    _background()
+    _panel(self, Vector2(390, 145), Vector2(500, 390), Color(0.025, 0.03, 0.035, 0.96), GOLD)
+    _label(self, "تسجيل الدخول" if not english else "SIGN IN", Vector2(425, 165), Vector2(430, 48), 27, GOLD, true)
+    _label(self, "اختر طريقة الدخول" if not english else "CHOOSE HOW TO ENTER", Vector2(425, 220), Vector2(430, 30), 16, MUTED, true)
+    _button(self, "ضيف / Guest", Vector2(475, 275), Vector2(330, 55), Callable(self, "_show_lobby"))
+    _button(self, "تسجيل بحساب" if not english else "LOGIN WITH ACCOUNT", Vector2(475, 340), Vector2(330, 55), Callable(self, "_show_login"))
+    _button(self, "إنشاء حساب جديد" if not english else "CREATE ACCOUNT", Vector2(475, 405), Vector2(330, 55), Callable(self, "_show_signup"), true)
+    _button(self, "رجوع" if not english else "BACK", Vector2(540, 465), Vector2(200, 42), Callable(self, "_show_welcome"))
+    _bottom_language_bar()
+
+func _show_login() -> void:
+    current_page = "login"
+    _clear()
+    _background()
+    _panel(self, Vector2(390, 120), Vector2(500, 430), Color(0.025, 0.03, 0.035, 0.96), GOLD)
+    _label(self, "تسجيل الدخول" if not english else "ACCOUNT LOGIN", Vector2(425, 140), Vector2(430, 45), 26, GOLD, true)
+    _label(self, "البريد الإلكتروني / اسم المستخدم" if not english else "EMAIL / USERNAME", Vector2(445, 205), Vector2(390, 30), 15, WHITE)
+    var user := LineEdit.new()
+    user.position = Vector2(445, 240)
+    user.size = Vector2(390, 48)
+    user.placeholder_text = "Email or username"
+    _style_input(user)
+    add_child(user)
+    _label(self, "كلمة السر" if not english else "PASSWORD", Vector2(445, 305), Vector2(390, 30), 15, WHITE)
+    var pass := LineEdit.new()
+    pass.position = Vector2(445, 340)
+    pass.size = Vector2(390, 48)
+    pass.placeholder_text = "Password"
+    pass.secret = true
+    _style_input(pass)
+    add_child(pass)
+    _button(self, "دخول" if not english else "LOGIN", Vector2(475, 405), Vector2(330, 55), Callable(self, "_show_lobby"), true)
+    _button(self, "إنشاء حساب" if not english else "CREATE ACCOUNT", Vector2(475, 470), Vector2(330, 42), Callable(self, "_show_signup"))
+    _button(self, "رجوع" if not english else "BACK", Vector2(540, 520), Vector2(200, 36), Callable(self, "_show_login_choices"))
+    _bottom_language_bar()
+
+func _show_signup() -> void:
+    current_page = "signup"
+    _clear()
+    _background()
+    _panel(self, Vector2(390, 95), Vector2(500, 485), Color(0.025, 0.03, 0.035, 0.96), GOLD)
+    _label(self, "إنشاء حساب جديد" if not english else "CREATE ACCOUNT", Vector2(425, 115), Vector2(430, 45), 26, GOLD, true)
+    var fields := ["اسم اللاعب" if not english else "PLAYER NAME", "البريد الإلكتروني" if not english else "EMAIL", "كلمة السر" if not english else "PASSWORD", "تأكيد كلمة السر" if not english else "CONFIRM PASSWORD"]
+    var y := 175
+    for i in range(fields.size()):
+        _label(self, fields[i], Vector2(445, y), Vector2(390, 25), 14, WHITE)
+        var input := LineEdit.new()
+        input.position = Vector2(445, y + 28)
+        input.size = Vector2(390, 42)
+        input.placeholder_text = fields[i]
+        if i >= 2:
+            input.secret = true
+        _style_input(input)
+        add_child(input)
+        y += 83
+    _button(self, "إنشاء الحساب" if not english else "CREATE", Vector2(475, 510), Vector2(330, 50), Callable(self, "_show_lobby"), true)
+    _button(self, "رجوع" if not english else "BACK", Vector2(540, 565), Vector2(200, 32), Callable(self, "_show_login_choices"))
+    _bottom_language_bar()
+
+func _style_input(input: LineEdit) -> void:
+    input.add_theme_color_override("font_color", WHITE)
+    input.add_theme_color_override("font_placeholder_color", MUTED)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.10, 0.11, 0.12)
+    style.border_color = Color(0.35, 0.37, 0.39)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(4)
+    input.add_theme_stylebox_override("normal", style)
+    input.add_theme_stylebox_override("focus", style)
+
+func _show_lobby() -> void:
+    current_page = "lobby"
+    _clear()
+    _background()
     _panel(self, Vector2(16, 12), Vector2(1248, 64), Color(0.025, 0.03, 0.035, 0.90))
-    _label(self, "FREE FIRE" if english else "فري فاير", Vector2(28, 17), Vector2(170, 32), 24, GOLD)
-    _label(self, "CLASSIC • FAN PROJECT", Vector2(30, 43), Vector2(190, 20), 11, MUTED)
+    _label(self, "FREE FIRE", Vector2(28, 17), Vector2(170, 32), 24, GOLD)
+    _label(self, "CLASSIC FAN PROJECT", Vector2(30, 43), Vector2(190, 20), 11, MUTED)
     _label(self, "PLAYER: ZINIX", Vector2(800, 18), Vector2(170, 28), 16, WHITE, true)
-    _label(self, "LV. 12", Vector2(810, 42), Vector2(150, 20), 12, MUTED, true)
+    _label(self, "LV. 1", Vector2(810, 42), Vector2(150, 20), 12, MUTED, true)
     _panel(self, Vector2(1000, 22), Vector2(105, 38), Color(0.12, 0.12, 0.12))
-    _label(self, "◈ 3790", Vector2(1002, 23), Vector2(101, 36), 15, GOLD, true)
+    _label(self, "◈ 0", Vector2(1002, 23), Vector2(101, 36), 15, GOLD, true)
     _panel(self, Vector2(1115, 22), Vector2(115, 38), Color(0.12, 0.12, 0.12))
-    _label(self, "◆ 250", Vector2(1117, 23), Vector2(111, 36), 15, WHITE, true)
-
-    # Center character silhouette is a temporary original placeholder, not a game asset.
-    var shadow := ColorRect.new()
-    shadow.position = Vector2(510, 570)
-    shadow.size = Vector2(250, 22)
-    shadow.color = Color(0.02, 0.02, 0.02, 0.72)
-    add_child(shadow)
-    var legs := ColorRect.new()
-    legs.position = Vector2(585, 405)
-    legs.size = Vector2(105, 165)
-    legs.color = Color(0.035, 0.045, 0.055)
-    add_child(legs)
-    var torso := ColorRect.new()
-    torso.position = Vector2(550, 255)
-    torso.size = Vector2(175, 185)
-    torso.color = Color(0.15, 0.18, 0.20)
-    add_child(torso)
-    var jacket := ColorRect.new()
-    jacket.position = Vector2(570, 272)
-    jacket.size = Vector2(135, 145)
-    jacket.color = Color(0.35, 0.21, 0.11)
-    add_child(jacket)
-    var head := Panel.new()
-    head.position = Vector2(598, 175)
-    head.size = Vector2(80, 88)
-    var hs := StyleBoxFlat.new()
-    hs.bg_color = Color(0.60, 0.45, 0.32)
-    hs.set_corner_radius_all(28)
-    head.add_theme_stylebox_override("panel", hs)
-    add_child(head)
-    _label(self, "ZINIX • SURVIVOR", Vector2(500, 590), Vector2(300, 26), 14, GOLD, true)
-
-    # Side menu follows the familiar lobby menu stack.
+    _label(self, "◆ 0", Vector2(1117, 23), Vector2(111, 36), 15, WHITE, true)
+    # Temporary simple 2D stand-in remains until a suitable original 3D character asset is added.
+    _label(self, "الشخصية 3D تحتاج موديل مستقل" if not english else "3D CHARACTER MODEL NOT ADDED YET", Vector2(420, 330), Vector2(440, 50), 17, MUTED, true)
     var menu := _panel(self, Vector2(22, 105), Vector2(205, 425), Color(0.025, 0.03, 0.035, 0.88))
     _label(menu, "القائمة" if not english else "MENU", Vector2(10, 8), Vector2(185, 30), 17, GOLD, true)
-    _button(menu, "المتجر" if not english else "STORE", Vector2(12, 48), Vector2(181, 46), Callable(self, "_open_page").bind("store"))
-    _button(menu, "المظهر" if not english else "APPEARANCE", Vector2(12, 100), Vector2(181, 46), Callable(self, "_open_page").bind("character"))
-    _button(menu, "الخزنة" if not english else "VAULT", Vector2(12, 152), Vector2(181, 46), Callable(self, "_open_page").bind("vault"))
-    _button(menu, "الحيوانات" if not english else "PET", Vector2(12, 204), Vector2(181, 46), Callable(self, "_open_page").bind("pet"))
-    _button(menu, "الأحداث" if not english else "EVENTS", Vector2(12, 256), Vector2(181, 46), Callable(self, "_open_page").bind("events"))
-    _button(menu, "الإعدادات ⚙" if not english else "SETTINGS ⚙", Vector2(12, 308), Vector2(181, 46), Callable(self, "_open_page").bind("settings"))
-
-    # Event cards on the right and orange mode/start area at the bottom-right.
-    _panel(self, Vector2(925, 115), Vector2(320, 130), Color(0.07, 0.055, 0.045, 0.92), GOLD)
-    _label(self, "حدث كلاسيكي" if not english else "CLASSIC EVENT", Vector2(945, 128), Vector2(280, 28), 18, GOLD, true)
-    _label(self, "عودة إلى الأيام القديمة" if not english else "BACK TO THE OLD DAYS", Vector2(945, 163), Vector2(280, 30), 15, WHITE, true)
-    _button(self, "عرض الأحداث" if not english else "VIEW EVENTS", Vector2(990, 198), Vector2(190, 36), Callable(self, "_open_page").bind("events"))
+    for i in range(6):
+        var names := ["المتجر", "المظهر", "الخزنة", "الحيوانات", "الأحداث", "الإعدادات"]
+        var en := ["STORE", "APPEARANCE", "VAULT", "PET", "EVENTS", "SETTINGS"]
+        _button(menu, names[i] if not english else en[i], Vector2(12, 48 + i * 52), Vector2(181, 46), Callable(self, "_show_welcome"))
     _panel(self, Vector2(925, 425), Vector2(320, 160), Color(0.025, 0.03, 0.035, 0.94))
     _label(self, "اختيار النمط" if not english else "MODE", Vector2(945, 435), Vector2(280, 28), 17, GOLD, true)
-    _label(self, "باتل رويال • كلاسيكي" if not english else "BATTLE ROYALE • CLASSIC", Vector2(945, 468), Vector2(280, 28), 14, WHITE, true)
-    _button(self, "ابدأ اللعب  ▶" if not english else "START  ▶", Vector2(950, 505), Vector2(270, 66), Callable(self, "_start_match"), true)
-    _label(self, "مشروع مستقل مستوحى من الواجهة الكلاسيكية" if not english else "INDEPENDENT CLASSIC-INSPIRED PROJECT", Vector2(390, 680), Vector2(500, 20), 11, MUTED, true)
-
-func _open_page(section: String) -> void:
-    if is_instance_valid(page_panel):
-        page_panel.queue_free()
-    page_panel = _panel(self, Vector2(360, 205), Vector2(560, 300), Color(0.025, 0.03, 0.035, 0.98), GOLD)
-    var titles := {
-        "store": "المتجر" if not english else "STORE",
-        "character": "المظهر والشخصية" if not english else "CHARACTER & LOOK",
-        "vault": "الخزنة" if not english else "VAULT",
-        "pet": "الحيوانات" if not english else "PET",
-        "events": "الأحداث" if not english else "EVENTS",
-        "settings": "الإعدادات الأساسية" if not english else "BASIC SETTINGS"
-    }
-    var descriptions := {
-        "store": "صفحة متجر تجريبية؛ العناصر والأسعار الحقيقية غير مضافة." if not english else "Store preview. Real items and prices are not implemented.",
-        "character": "تخصيص الشخصية سيضاف في تحديث لاحق." if not english else "Character customization will be added in a later update.",
-        "vault": "الخزنة التجريبية — لا توجد مشتريات حقيقية." if not english else "Vault preview — no real purchases.",
-        "pet": "صفحة الحيوانات الأليفة التجريبية." if not english else "Pet page preview.",
-        "events": "الأحداث والمهام — واجهة أولية." if not english else "Events and missions — starter interface.",
-        "settings": "اختيار اللغة" if not english else "Choose interface language"
-    }
-    _label(page_panel, titles[section], Vector2(20, 20), Vector2(520, 40), 24, GOLD, true)
-    _label(page_panel, descriptions[section], Vector2(32, 78), Vector2(496, 55), 16, WHITE, true)
-    if section == "settings":
-        _label(page_panel, "اللغة" if not english else "LANGUAGE", Vector2(50, 145), Vector2(130, 32), 16, GOLD)
-        _button(page_panel, "العربية", Vector2(205, 140), Vector2(130, 42), Callable(self, "_choose_language").bind(false))
-        _button(page_panel, "English", Vector2(350, 140), Vector2(130, 42), Callable(self, "_choose_language").bind(true))
-        _label(page_panel, "اللغة داخل الإعدادات، مثل القائمة العادية." if not english else "Language is selected here in Settings.", Vector2(35, 190), Vector2(490, 28), 12, MUTED, true)
-    _button(page_panel, "رجوع" if not english else "BACK", Vector2(180, 245), Vector2(200, 42), Callable(self, "_close_page"))
-
-func _choose_language(use_english: bool) -> void:
-    english = use_english
-    _build_lobby()
-    _open_page("settings")
-
-func _close_page() -> void:
-    if is_instance_valid(page_panel):
-        page_panel.queue_free()
-    page_panel = null
-
-func _start_match() -> void:
-    get_tree().change_scene_to_file("res://scenes/main.tscn")
+    _label(self, "كلاسيكي" if not english else "CLASSIC", Vector2(945, 468), Vector2(280, 28), 14, WHITE, true)
+    _button(self, "START  ▶", Vector2(950, 505), Vector2(270, 66), Callable(self, "_show_login_choices"), true)
+    _bottom_language_bar()
