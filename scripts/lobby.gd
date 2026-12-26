@@ -7,24 +7,75 @@ var page_panel: Panel
 var current_page := "welcome"
 var account_store := ConfigFile.new()
 var session_username := ""
-var login_user_input: LineEdit
+var login_email_input: LineEdit
 var login_pass_input: LineEdit
-var signup_user_input: LineEdit
+var signup_email_input: LineEdit
 var signup_pass_input: LineEdit
 var signup_confirm_input: LineEdit
+var auth_busy := false
 const ACCOUNT_FILE := "user://classic_accounts.cfg"
+const SUPABASE_URL := "https://dgdiaqcrinagnaqdhlmo.supabase.co"
+const SUPABASE_PUBLISHABLE_KEY := "sb_publishable_spG8nmckDnEekJqesB2GeA_0_reKnAA"
 const GOLD := Color(1.0, 0.68, 0.16)
 const WHITE := Color(0.95, 0.95, 0.92)
 const MUTED := Color(0.70, 0.73, 0.75)
 
 func _ready() -> void:
     account_store.load(ACCOUNT_FILE)
-    session_username = str(account_store.get_value("session", "username", ""))
+    var restored := await _restore_session()
     await _show_loading()
-    if session_username != "" and account_store.has_section_key("accounts", session_username):
+    if restored:
         _show_lobby()
     else:
         _show_welcome()
+
+func _auth_request(method: int, endpoint: String, payload: Dictionary = {}, access_token: String = "") -> Dictionary:
+    var http := HTTPRequest.new()
+    add_child(http)
+    var headers := PackedStringArray([
+        "apikey: " + SUPABASE_PUBLISHABLE_KEY,
+        "Content-Type: application/json"
+    ])
+    if access_token != "":
+        headers.append("Authorization: Bearer " + access_token)
+    var body := ""
+    if not payload.is_empty():
+        body = JSON.stringify(payload)
+    var request_error := http.request(SUPABASE_URL + endpoint, headers, method, body)
+    if request_error != OK:
+        http.queue_free()
+        return {"ok": false, "error": "تعذّر الاتصال بالخدمة. جرّب مرة أخرى."}
+    var response: Array = await http.request_completed
+    http.queue_free()
+    var code: int = response[1]
+    var raw: PackedByteArray = response[3]
+    var parsed = JSON.parse_string(raw.get_string_from_utf8())
+    if code < 200 or code >= 300:
+        var message := "تعذّر إتمام العملية."
+        if parsed is Dictionary:
+            message = str(parsed.get("msg", parsed.get("message", parsed.get("error_description", parsed.get("error", message)))))
+        return {"ok": false, "error": message, "status": code}
+    return {"ok": true, "data": parsed}
+
+func _restore_session() -> bool:
+    var refresh_token := str(account_store.get_value("session", "refresh_token", ""))
+    if refresh_token == "":
+        return false
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/token?grant_type=refresh_token", {"refresh_token": refresh_token})
+    if not result.get("ok", false):
+        account_store.set_value("session", "refresh_token", "")
+        account_store.set_value("session", "email", "")
+        account_store.save(ACCOUNT_FILE)
+        return false
+    var data: Dictionary = result.get("data", {})
+    var new_refresh := str(data.get("refresh_token", refresh_token))
+    account_store.set_value("session", "refresh_token", new_refresh)
+    session_username = str(account_store.get_value("session", "email", "PLAYER")).get_slice("@", 0)
+    account_store.save(ACCOUNT_FILE)
+    return true
+
+func _show_auth_message(message: String, y := 610) -> void:
+    _label(self, message, Vector2(390, y), Vector2(500, 34), 14, GOLD, true)
 
 func _show_loading() -> void:
     _clear()
@@ -176,14 +227,15 @@ func _show_login() -> void:
     _background()
     _panel(self, Vector2(390, 120), Vector2(500, 430), Color(0.025, 0.03, 0.035, 0.96), GOLD)
     _label(self, "تسجيل الدخول" if not english else "ACCOUNT LOGIN", Vector2(425, 140), Vector2(430, 45), 26, GOLD, true)
-    _label(self, "اسم المستخدم" if not english else "USERNAME", Vector2(445, 205), Vector2(390, 30), 15, WHITE)
-    var user := LineEdit.new()
-    user.position = Vector2(445, 240)
-    user.size = Vector2(390, 48)
-    user.placeholder_text = "Username"
-    _style_input(user)
-    add_child(user)
-    login_user_input = user
+    _label(self, "البريد الإلكتروني" if not english else "EMAIL", Vector2(445, 205), Vector2(390, 30), 15, WHITE)
+    var email := LineEdit.new()
+    email.position = Vector2(445, 240)
+    email.size = Vector2(390, 48)
+    email.placeholder_text = "name@example.com"
+    email.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+    _style_input(email)
+    add_child(email)
+    login_email_input = email
     _label(self, "كلمة السر" if not english else "PASSWORD", Vector2(445, 305), Vector2(390, 30), 15, WHITE)
     var pass := LineEdit.new()
     pass.position = Vector2(445, 340)
@@ -204,21 +256,22 @@ func _show_signup() -> void:
     _background()
     _panel(self, Vector2(390, 95), Vector2(500, 485), Color(0.025, 0.03, 0.035, 0.96), GOLD)
     _label(self, "إنشاء حساب جديد" if not english else "CREATE ACCOUNT", Vector2(425, 115), Vector2(430, 45), 26, GOLD, true)
-    var fields := ["اسم المستخدم" if not english else "USERNAME", "كلمة السر" if not english else "PASSWORD", "تأكيد كلمة السر" if not english else "CONFIRM PASSWORD"]
-    var y := 210
+    var fields := ["البريد الإلكتروني" if not english else "EMAIL", "كلمة السر" if not english else "PASSWORD", "تأكيد كلمة السر" if not english else "CONFIRM PASSWORD"]
+    var y := 185
     for i in range(fields.size()):
         _label(self, fields[i], Vector2(445, y), Vector2(390, 25), 14, WHITE)
         var input := LineEdit.new()
         input.position = Vector2(445, y + 28)
         input.size = Vector2(390, 42)
-        input.placeholder_text = fields[i]
-        if i >= 1:
-            input.secret = true
+        input.placeholder_text = "name@example.com" if i == 0 else fields[i]
         if i == 0:
-            signup_user_input = input
-        elif i == 1:
-            signup_pass_input = input
+            input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+            signup_email_input = input
         else:
+            input.secret = true
+        if i == 1:
+            signup_pass_input = input
+        elif i == 2:
             signup_confirm_input = input
         _style_input(input)
         add_child(input)
@@ -442,33 +495,52 @@ func _start_placeholder() -> void:
     _open_menu_page("اللوبي فقط - الدخول للمعركة لاحقاً")
 
 func _create_account() -> void:
-    var username := signup_user_input.text.strip_edges()
+    if auth_busy:
+        return
+    var email := signup_email_input.text.strip_edges().to_lower()
     var password := signup_pass_input.text
-    if username.length() < 3 or password.length() < 4 or password != signup_confirm_input.text:
-        _label(self, "تأكد من اليوزر والباسورد والتأكيد" if not english else "Check username, password and confirmation", Vector2(420, 620), Vector2(460, 30), 15, GOLD, true)
+    if not email.contains("@") or not email.contains(".") or password.length() < 6 or password != signup_confirm_input.text:
+        _show_auth_message("تثبت من الإيميل وكلمة السر (6 أحرف على الأقل) وتأكيدها.", 610)
         return
-    if account_store.has_section_key("accounts", username):
-        _label(self, "اسم المستخدم موجود" if not english else "USERNAME ALREADY EXISTS", Vector2(420, 620), Vector2(460, 30), 15, GOLD, true)
+    auth_busy = true
+    _show_auth_message("جاري إنشاء الحساب...", 610)
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/signup", {"email": email, "password": password})
+    auth_busy = false
+    if not result.get("ok", false):
+        _show_auth_message(str(result.get("error", "فشل إنشاء الحساب.")), 610)
         return
-    account_store.set_value("accounts", username, password.sha256_text())
-    account_store.set_value("session", "username", username)
-    account_store.save(ACCOUNT_FILE)
-    session_username = username
-    _show_lobby()
+    _show_login()
+    _show_auth_message("تفقد بريدك واضغط رابط التأكيد، ثم ارجع وسجّل الدخول.", 600)
 
 func _login_account() -> void:
-    var username := login_user_input.text.strip_edges()
-    var password_hash := login_pass_input.text.sha256_text()
-    if account_store.has_section_key("accounts", username) and str(account_store.get_value("accounts", username, "")) == password_hash:
-        account_store.set_value("session", "username", username)
-        account_store.save(ACCOUNT_FILE)
-        session_username = username
-        _show_lobby()
-    else:
-        _label(self, "اليوزر أو الباسورد غالط" if not english else "WRONG USERNAME OR PASSWORD", Vector2(420, 600), Vector2(460, 30), 15, GOLD, true)
+    if auth_busy:
+        return
+    var email := login_email_input.text.strip_edges().to_lower()
+    var password := login_pass_input.text
+    if not email.contains("@") or password.is_empty():
+        _show_auth_message("اكتب البريد الإلكتروني وكلمة السر.", 600)
+        return
+    auth_busy = true
+    _show_auth_message("جاري تسجيل الدخول...", 600)
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/token?grant_type=password", {"email": email, "password": password})
+    auth_busy = false
+    if not result.get("ok", false):
+        _show_auth_message(str(result.get("error", "تعذّر تسجيل الدخول. تأكد من تأكيد البريد.")), 600)
+        return
+    var data: Dictionary = result.get("data", {})
+    var refresh_token := str(data.get("refresh_token", ""))
+    if refresh_token == "":
+        _show_auth_message("لم يتم تأكيد البريد بعد. افتح رسالة Supabase واضغط رابط التأكيد.", 600)
+        return
+    account_store.set_value("session", "refresh_token", refresh_token)
+    account_store.set_value("session", "email", email)
+    account_store.save(ACCOUNT_FILE)
+    session_username = email.get_slice("@", 0)
+    _show_lobby()
 
 func _logout() -> void:
-    account_store.set_value("session", "username", "")
+    account_store.set_value("session", "refresh_token", "")
+    account_store.set_value("session", "email", "")
     account_store.save(ACCOUNT_FILE)
     session_username = ""
     _show_login_choices()
