@@ -48,7 +48,7 @@ func _auth_request(method: int, endpoint: String, payload: Dictionary = {}) -> D
     var request_error := http.request(SUPABASE_URL + endpoint, headers, method, JSON.stringify(payload))
     if request_error != OK:
         http.queue_free()
-        return {"ok": false, "error": "تعذّر بدء الاتصال. تحقّق من الإنترنت وحاول مجدداً."}
+        return {"ok": false, "status": 0, "error": "تعذّر بدء الاتصال. تحقّق من الإنترنت وحاول مجدداً."}
     var response: Array = await http.request_completed
     http.queue_free()
     var code: int = int(response[1])
@@ -70,8 +70,13 @@ func _restore_session() -> bool:
         return false
     var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/token?grant_type=refresh_token", {"refresh_token": refresh_token})
     if not result.get("ok", false):
-        account_store.erase_section("session")
-        account_store.save(ACCOUNT_FILE)
+        # Keep the saved refresh token when the failure may be temporary
+        # (offline, timeout, server error). Clear it only when Supabase
+        # explicitly rejects the refresh token as invalid or expired.
+        var status := int(result.get("status", 0))
+        if status == 400 or status == 401 or status == 403:
+            account_store.erase_section("session")
+            account_store.save(ACCOUNT_FILE)
         return false
     var data: Dictionary = result.get("data", {})
     account_store.set_value("session", "refresh_token", str(data.get("refresh_token", refresh_token)))
