@@ -4,7 +4,7 @@ extends Control
 # are not shown in the player-facing screens.
 const ACCOUNT_FILE := "user://classic_accounts.cfg"
 const SUPABASE_URL := "https://dgdiaqcrinagnaqdhlmo.supabase.co"
-const SUPABASE_PUBLISHABLE_KEY := "sb_publishable_spG8nmckDnEekJqesB2GeA_0_reKnAA"
+const SUPABASE_PUBLISHABLE_KEY := "sb_publishable_spG8pmckDnEekJqesB2GeA_0_reKnAA"
 const GOLD := Color(1.0, 0.68, 0.16)
 const WHITE := Color(0.95, 0.95, 0.92)
 const MUTED := Color(0.70, 0.73, 0.75)
@@ -251,8 +251,6 @@ func _set_status(message: String) -> void:
         status_label.text = message
 
 func _show_welcome() -> void:
-    # Show email and password fields immediately, so players don't have to
-    # hunt for a separate login screen.
     _make_screen("FREE FIRE CLASSIC", "تسجيل الدخول أو إنشاء حساب بالبريد الإلكتروني")
     login_email_input = _add_field("اكتب البريد الإلكتروني / Gmail")
     login_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
@@ -396,15 +394,11 @@ func _show_lobby() -> void:
     bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     add_child(bg)
-
     var shade := ColorRect.new()
     shade.color = Color(0.015, 0.025, 0.035, 0.24)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(shade)
-
-    # Center stage: 3D character base prototype; replace with the attributed Adam GLB.
     _make_3d_character_preview()
-
     var top := PanelContainer.new()
     top.anchor_left = 0.02
     top.anchor_right = 0.98
@@ -431,7 +425,6 @@ func _show_lobby() -> void:
     player_tag.add_theme_font_size_override("font_size", 18)
     player_tag.add_theme_color_override("font_color", WHITE)
     top_row.add_child(player_tag)
-
     var currency := Label.new()
     currency.text = "🪙  0       💎  0"
     currency.anchor_left = 0.72
@@ -442,7 +435,6 @@ func _show_lobby() -> void:
     currency.add_theme_color_override("font_color", Color(1.0, 0.83, 0.42))
     currency.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     add_child(currency)
-
     var left_menu := VBoxContainer.new()
     left_menu.anchor_left = 0.025
     left_menu.anchor_right = 0.24
@@ -454,7 +446,6 @@ func _show_lobby() -> void:
     _lobby_menu_button(left_menu, "الترتيب", func(): _set_status("لوحة الترتيب قيد التطوير."))
     _lobby_menu_button(left_menu, "الأخبار", func(): _set_status("أخبار اللعبة قيد الربط."))
     _lobby_menu_button(left_menu, "الفعاليات", func(): _set_status("صفحة الفعاليات قيد التطوير."))
-
     var friends_panel := PanelContainer.new()
     friends_panel.anchor_left = 0.715
     friends_panel.anchor_right = 0.975
@@ -477,13 +468,12 @@ func _show_lobby() -> void:
     friends_title.add_theme_color_override("font_color", GOLD)
     friends_box.add_child(friends_title)
     var friend_line := Label.new()
-    friend_line.text = "＋ إضافة صديق\\nلا يوجد لاعب متصل"
+    friend_line.text = "＋ إضافة صديق\nلا يوجد لاعب متصل"
     friend_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     friend_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     friend_line.add_theme_font_size_override("font_size", 15)
     friend_line.add_theme_color_override("font_color", WHITE)
     friends_box.add_child(friend_line)
-
     var mode_panel := PanelContainer.new()
     mode_panel.anchor_left = 0.70
     mode_panel.anchor_right = 0.975
@@ -524,7 +514,6 @@ func _show_lobby() -> void:
     start_btn.text = "START • قريباً"
     start_btn.pressed.connect(_notify_training_pending)
     mode_box.add_child(start_btn)
-
     var bottom := HBoxContainer.new()
     bottom.anchor_left = 0.26
     bottom.anchor_right = 0.68
@@ -535,7 +524,6 @@ func _show_lobby() -> void:
     _lobby_menu_button(bottom, "الشخصية", func(): _set_status("واجهة الشخصية قيد الربط."))
     _lobby_menu_button(bottom, "الإعدادات", _show_settings)
     _lobby_menu_button(bottom, "خروج", _logout)
-
     var status := Label.new()
     status.text = "ردهة Free Fire Classic • ساحة التدريب قيد التجهيز"
     status.anchor_left = 0.25
@@ -560,14 +548,12 @@ func _make_3d_character_preview() -> void:
     holder.stretch = true
     holder.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(holder)
-
     var viewport := SubViewport.new()
     viewport.size = Vector2i(520, 620)
     viewport.transparent_bg = true
     viewport.world_3d = World3D.new()
     viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     holder.add_child(viewport)
-
     var stage := Node3D.new()
     viewport.add_child(stage)
     var camera := Camera3D.new()
@@ -576,7 +562,6 @@ func _make_3d_character_preview() -> void:
     camera.fov = 34.0
     stage.add_child(camera)
     camera.current = true
-
     var light := DirectionalLight3D.new()
     light.rotation_degrees = Vector3(-28, -35, 0)
     light.light_energy = 1.35
@@ -586,11 +571,9 @@ func _make_3d_character_preview() -> void:
     fill.light_energy = 0.65
     fill.omni_range = 8.0
     stage.add_child(fill)
-
     var avatar := Node3D.new()
     avatar.name = "Adam_3D"
     stage.add_child(avatar)
-
     var model_resource := load("res://assets/characters/adam.glb")
     if model_resource is PackedScene:
         var adam_scene := model_resource as PackedScene
@@ -629,7 +612,6 @@ func _make_3d_character_preview() -> void:
         warning.anchor_top = 0.72
         warning.anchor_bottom = 0.80
         add_child(warning)
-
     var turn := create_tween().set_loops()
     turn.tween_property(avatar, "rotation:y", TAU, 8.0).from(0.0)
 

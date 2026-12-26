@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101c31"/><stop offset="0.55" stop-color="#243a52"/><stop offset="1" stop-color="#8c5735"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#755039"/><stop offset="1" stop-color="#171b24"/></linearGradient>
+ <radialGradient id="sun"><stop offset="0" stop-color="#f5b45d" stop-opacity=".8"/><stop offset="1" stop-color="#f5b45d" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#sky)"/>
+<circle cx="930" cy="275" r="230" fill="url(#sun)"/>
+<path d="M0 470 L150 360 270 430 420 310 570 440 720 335 880 455 1040 330 1280 450 V720 H0Z" fill="#263344"/>
+<path d="M0 535 L190 445 340 520 520 405 700 520 900 420 1080 515 1280 425 V720 H0Z" fill="#18232f"/>
+<path d="M0 585 Q250 510 470 575 T900 560 T1280 550 V720 H0Z" fill="url(#ground)"/>
+<g fill="#0d151e" opacity=".8"><path d="M130 570 l25 -110 25 110z M160 570 l34 -145 34 145z M1090 570 l30 -125 30 125z M1140 570 l40 -165 40 165z"/></g>
+<path d="M0 640 Q300 590 600 645 T1280 625" stroke="#d99a55" stroke-opacity=".35" stroke-width="3" fill="none"/>
+<text x="640" y="610" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="bold" letter-spacing="8" fill="#f3bd70">FREE FIRE CLASSIC</text>
+<text x="640" y="654" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" letter-spacing="5" fill="#e7e2d8">THE CLASSIC ERA RETURNS</text>
+</svg>
