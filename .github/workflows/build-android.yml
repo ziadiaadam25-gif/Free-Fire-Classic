@@ -20,21 +20,15 @@ jobs:
           apt-get install -y curl python3
           mkdir -p assets
           curl -fL --retry 3 --connect-timeout 20 -A "Mozilla/5.0 FreeFireClassicBuild/1.0" "https://commons.wikimedia.org/wiki/Special:Redirect/file/Garena_Sea_Ltd.jpg" -o assets/garena_logo.jpg
-          curl -fL --retry 3 --connect-timeout 20 -A "Mozilla/5.0 FreeFireClassicBuild/1.0" "https://images.bolavip.com/webp/full/BVP_20181128_BVP_303286_ddfree_crop1543409762584jpg_242310155.webp" -o assets/season7_loading_art.webp
-          curl -fL --retry 3 --connect-timeout 20 -A "Mozilla/5.0 FreeFireClassicBuild/1.0" "https://cdn.oneesports.id/wp-content/uploads/sites/2/2024/04/431988658_1600205830795634_5755748194610695201_n-1024x576.jpg" -o assets/classic_lobby_background.jpg
           python3 - <<'PY'
           from pathlib import Path
           checks = {
               "assets/garena_logo.jpg": bytes.fromhex("ffd8ff"),
-              "assets/season7_loading_art.webp": b"RIFF",
-              "assets/classic_lobby_background.jpg": bytes.fromhex("ffd8ff"),
           }
           for name, magic in checks.items():
               data = Path(name).read_bytes()
               if not data.startswith(magic):
                   raise SystemExit(f"Downloaded file is not the expected image format: {name}")
-              if name.endswith(".webp") and data[8:12] != b"WEBP":
-                  raise SystemExit(f"Downloaded file is not a valid WebP: {name}")
               if len(data) < 2048:
                   raise SystemExit(f"Downloaded image is unexpectedly small: {name}")
           PY
@@ -80,7 +74,7 @@ jobs:
             echo "Godot import reported an error."
             exit 1
           fi
-          for asset in garena_logo season7_loading_art classic_lobby_background; do
+          for asset in garena_logo; do
             if ! find .godot/imported -maxdepth 1 -name "${asset}-*.ctex" -print -quit | grep -q .; then
               echo "Required image was not imported: ${asset}"
               exit 1

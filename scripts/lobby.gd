@@ -96,7 +96,7 @@ func _background() -> void:
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.webp")
+    art.texture = load("res://assets/season7_loading_art.svg")
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -129,7 +129,7 @@ func _show_garena_intro() -> void:
 func _show_loading(message: String) -> void:
     _clear()
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.webp")
+    art.texture = load("res://assets/season7_loading_art.svg")
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -381,7 +381,7 @@ func _finish_profile() -> void:
 func _show_lobby() -> void:
     _clear()
     var bg := TextureRect.new()
-    bg.texture = load("res://assets/classic_lobby_background.jpg")
+    bg.texture = load("res://assets/classic_lobby_background.svg")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
