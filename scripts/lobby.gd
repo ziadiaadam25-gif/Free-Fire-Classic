@@ -1,119 +1,384 @@
 extends Control
 
-# Fan-made classic-style lobby and account-flow UI prototype.
-# No official Garena assets or real account backend are included.
-var english := false
-var page_panel: Panel
-var current_page := "welcome"
-var account_store := ConfigFile.new()
-var session_username := ""
-var login_email_input: LineEdit
-var login_pass_input: LineEdit
-var signup_email_input: LineEdit
-var signup_pass_input: LineEdit
-var signup_confirm_input: LineEdit
-var auth_busy := false
+# Independent classic-inspired game shell. Godot is only the runtime; its name/logo
+# are not shown in the player-facing screens.
 const ACCOUNT_FILE := "user://classic_accounts.cfg"
 const SUPABASE_URL := "https://dgdiaqcrinagnaqdhlmo.supabase.co"
 const SUPABASE_PUBLISHABLE_KEY := "sb_publishable_spG8nmckDnEekJqesB2GeA_0_reKnAA"
 const GOLD := Color(1.0, 0.68, 0.16)
 const WHITE := Color(0.95, 0.95, 0.92)
 const MUTED := Color(0.70, 0.73, 0.75)
+const DARK := Color(0.035, 0.045, 0.065)
+
+var account_store := ConfigFile.new()
+var session_username := "PLAYER"
+var auth_busy := false
+var content_box: VBoxContainer
+var status_label: Label
+var login_email_input: LineEdit
+var login_pass_input: LineEdit
+var signup_email_input: LineEdit
+var signup_pass_input: LineEdit
+var signup_confirm_input: LineEdit
+var verify_code_input: LineEdit
+var profile_name_input: LineEdit
+var gender_option: OptionButton
 
 func _ready() -> void:
     account_store.load(ACCOUNT_FILE)
-    # Draw a visible startup screen immediately; never wait on mobile network first.
     await _show_loading("جاري تشغيل Free Fire Classic...")
-    var restored := await _restore_session()
-    if restored:
-        await _show_loading("جاري تحميل حسابك...")
-        _show_lobby()
+    if await _restore_session():
+        await _show_loading("جاري تحميل ملف اللاعب...")
+        if bool(ClassicData.profile.get("identity_completed", false)):
+            _show_lobby()
+        else:
+            _show_profile_setup()
     else:
         _show_welcome()
 
-func _auth_request(method: int, endpoint: String, payload: Dictionary = {}, access_token: String = "") -> Dictionary:
+func _auth_request(method: int, endpoint: String, payload: Dictionary = {}) -> Dictionary:
     var http := HTTPRequest.new()
-    http.timeout = 12.0
+    http.timeout = 18.0
     add_child(http)
     var headers := PackedStringArray([
         "apikey: " + SUPABASE_PUBLISHABLE_KEY,
         "Content-Type: application/json"
     ])
-    if access_token != "":
-        headers.append("Authorization: Bearer " + access_token)
-    var body := ""
-    if not payload.is_empty():
-        body = JSON.stringify(payload)
-    var request_error := http.request(SUPABASE_URL + endpoint, headers, method, body)
+    var request_error := http.request(SUPABASE_URL + endpoint, headers, method, JSON.stringify(payload))
     if request_error != OK:
         http.queue_free()
-        return {"ok": false, "error": "تعذّر الاتصال بالخدمة. جرّب مرة أخرى."}
+        return {"ok": false, "error": "تعذّر بدء الاتصال. تحقّق من الإنترنت وحاول مجدداً."}
     var response: Array = await http.request_completed
     http.queue_free()
-    var code: int = response[1]
+    var code: int = int(response[1])
     var raw: PackedByteArray = response[3]
     var parsed = JSON.parse_string(raw.get_string_from_utf8())
     if code < 200 or code >= 300:
-        var message := "تعذّر إتمام العملية."
+        var message := "تعذّر إتمام العملية. حاول مرة أخرى."
         if parsed is Dictionary:
             message = str(parsed.get("msg", parsed.get("message", parsed.get("error_description", parsed.get("error", message)))))
         return {"ok": false, "error": message, "status": code}
-    return {"ok": true, "data": parsed}
+    return {"ok": true, "data": parsed if parsed is Dictionary else {}}
 
 func _restore_session() -> bool:
+    if bool(account_store.get_value("session", "guest_mode", false)):
+        session_username = str(ClassicData.profile.get("display_name", "GUEST"))
+        return true
     var refresh_token := str(account_store.get_value("session", "refresh_token", ""))
-    if refresh_token == "":
+    if refresh_token.is_empty():
         return false
     var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/token?grant_type=refresh_token", {"refresh_token": refresh_token})
     if not result.get("ok", false):
-        account_store.set_value("session", "refresh_token", "")
-        account_store.set_value("session", "email", "")
+        account_store.erase_section("session")
         account_store.save(ACCOUNT_FILE)
         return false
     var data: Dictionary = result.get("data", {})
-    var new_refresh := str(data.get("refresh_token", refresh_token))
-    account_store.set_value("session", "refresh_token", new_refresh)
-    session_username = str(account_store.get_value("session", "email", "PLAYER")).get_slice("@", 0)
+    account_store.set_value("session", "refresh_token", str(data.get("refresh_token", refresh_token)))
+    account_store.set_value("session", "guest_mode", false)
+    var email := str(account_store.get_value("session", "email", ""))
+    session_username = email.get_slice("@", 0) if email.contains("@") else "PLAYER"
     account_store.save(ACCOUNT_FILE)
     return true
 
-func _show_auth_message(message: String, y := 610) -> void:
-    _label(self, message, Vector2(390, y), Vector2(500, 34), 14, GOLD, true)
+func _save_authenticated_session(data: Dictionary, email: String) -> void:
+    account_store.set_value("session", "refresh_token", str(data.get("refresh_token", "")))
+    account_store.set_value("session", "email", email)
+    account_store.set_value("session", "guest_mode", false)
+    account_store.save(ACCOUNT_FILE)
+    session_username = email.get_slice("@", 0) if email.contains("@") else "PLAYER"
+    ClassicData.profile["account_mode"] = "email"
+    ClassicData.call("_save_profile")
 
-func _show_loading(message := "جاري تحميل اللعبة...") -> void:
+func _background() -> void:
+    var bg := ColorRect.new()
+    bg.color = DARK
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(bg)
+    var art := TextureRect.new()
+    art.texture = load("res://assets/loading_background.svg")
+    art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    art.modulate = Color(0.72, 0.78, 0.86, 0.82)
+    add_child(art)
+
+func _clear() -> void:
+    for child in get_children():
+        child.queue_free()
+    content_box = null
+    status_label = null
+
+func _show_loading(message: String) -> void:
     _clear()
     _background()
-    # Use the existing complete app icon as a temporary loading emblem.
-    var emblem := TextureRect.new()
-    emblem.texture = load("res://assets/classic_icon.svg")
-    emblem.position = Vector2(490, 175)
-    emblem.size = Vector2(300, 220)
-    emblem.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-    emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    add_child(emblem)
-    _label(self, "FREE FIRE CLASSIC", Vector2(390, 405), Vector2(500, 42), 25, GOLD, true)
-    _label(self, message, Vector2(390, 450), Vector2(500, 30), 16, WHITE, true)
+    var title := Label.new()
+    title.text = "FREE FIRE CLASSIC"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 38)
+    title.add_theme_color_override("font_color", GOLD)
+    title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    title.position = Vector2(-300, -82)
+    title.size = Vector2(600, 56)
+    add_child(title)
+    var sub := Label.new()
+    sub.text = message
+    sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    sub.add_theme_font_size_override("font_size", 19)
+    sub.add_theme_color_override("font_color", WHITE)
+    sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    sub.position = Vector2(-300, 5)
+    sub.size = Vector2(600, 36)
+    add_child(sub)
     var bar := ProgressBar.new()
-    bar.position = Vector2(340, 510)
-    bar.size = Vector2(600, 18)
     bar.min_value = 0
     bar.max_value = 100
     bar.value = 0
     bar.show_percentage = true
+    bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    bar.position = Vector2(-260, 70)
+    bar.size = Vector2(520, 22)
     var fill := StyleBoxFlat.new()
     fill.bg_color = GOLD
-    fill.set_corner_radius_all(5)
+    fill.set_corner_radius_all(6)
     bar.add_theme_stylebox_override("fill", fill)
     var track := StyleBoxFlat.new()
-    track.bg_color = Color(0.13, 0.14, 0.15)
-    track.set_corner_radius_all(5)
+    track.bg_color = Color(0.08, 0.10, 0.13, 0.95)
+    track.set_corner_radius_all(6)
     bar.add_theme_stylebox_override("background", track)
     add_child(bar)
     var tween := create_tween()
-    tween.tween_property(bar, "value", 100.0, 2.0)
+    tween.tween_property(bar, "value", 100.0, 1.8)
     await tween.finished
 
-func _enter_lobby() -> void:
-    await _show_loading("جاري فحص ملفات اللعبة وتحميل اللوبي...")
+func _make_screen(title_text: String, subtitle_text: String = "") -> VBoxContainer:
+    _clear()
+    _background()
+    var card := PanelContainer.new()
+    card.set_anchors_preset(Control.PRESET_CENTER)
+    card.position = Vector2(-270, -285)
+    card.size = Vector2(540, 570)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.035, 0.045, 0.065, 0.94)
+    panel_style.border_color = Color(1.0, 0.68, 0.16, 0.65)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(18)
+    card.add_theme_stylebox_override("panel", panel_style)
+    add_child(card)
+    var margin := MarginContainer.new()
+    margin.add_theme_constant_override("margin_left", 30)
+    margin.add_theme_constant_override("margin_right", 30)
+    margin.add_theme_constant_override("margin_top", 24)
+    margin.add_theme_constant_override("margin_bottom", 24)
+    card.add_child(margin)
+    content_box = VBoxContainer.new()
+    content_box.add_theme_constant_override("separation", 12)
+    margin.add_child(content_box)
+    var title := Label.new()
+    title.text = title_text
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 30)
+    title.add_theme_color_override("font_color", GOLD)
+    content_box.add_child(title)
+    if not subtitle_text.is_empty():
+        var subtitle := Label.new()
+        subtitle.text = subtitle_text
+        subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        subtitle.add_theme_font_size_override("font_size", 16)
+        subtitle.add_theme_color_override("font_color", MUTED)
+        content_box.add_child(subtitle)
+    status_label = Label.new()
+    status_label.text = ""
+    status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    status_label.add_theme_color_override("font_color", GOLD)
+    status_label.add_theme_font_size_override("font_size", 14)
+    content_box.add_child(status_label)
+    return content_box
+
+func _add_field(placeholder_text: String, secret := false) -> LineEdit:
+    var field := LineEdit.new()
+    field.placeholder_text = placeholder_text
+    field.custom_minimum_size = Vector2(0, 48)
+    field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    if secret:
+        field.secret = true
+    content_box.add_child(field)
+    return field
+
+func _add_button(button_text: String, action: Callable, secondary := false) -> Button:
+    var button := Button.new()
+    button.text = button_text
+    button.custom_minimum_size = Vector2(0, 48)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.pressed.connect(action)
+    if secondary:
+        button.modulate = Color(0.82, 0.86, 0.92)
+    content_box.add_child(button)
+    return button
+
+func _set_status(message: String) -> void:
+    if is_instance_valid(status_label):
+        status_label.text = message
+
+func _show_welcome() -> void:
+    _make_screen("FREE FIRE CLASSIC", "مرحباً بك — اختر طريقة الدخول")
+    _add_button("تسجيل الدخول", _show_login)
+    _add_button("إنشاء حساب جديد", _show_signup)
+    _add_button("اللعب كضيف", _start_guest, true)
+    _add_button("خروج", func(): get_tree().quit(), true)
+
+func _show_login() -> void:
+    _make_screen("تسجيل الدخول", "ادخل إلى حسابك المحفوظ")
+    login_email_input = _add_field("البريد الإلكتروني")
+    login_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+    login_pass_input = _add_field("كلمة السر", true)
+    _add_button("دخول", _do_login)
+    _add_button("إنشاء حساب جديد", _show_signup, true)
+    _add_button("رجوع", _show_welcome, true)
+
+func _do_login() -> void:
+    if auth_busy:
+        return
+    var email := login_email_input.text.strip_edges()
+    var password := login_pass_input.text
+    if email.is_empty() or password.is_empty():
+        _set_status("اكتب البريد الإلكتروني وكلمة السر.")
+        return
+    auth_busy = true
+    _set_status("جاري التحقق من الحساب...")
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/token?grant_type=password", {"email": email, "password": password})
+    auth_busy = false
+    if not result.get("ok", false):
+        _set_status(str(result.get("error", "فشل تسجيل الدخول.")))
+        return
+    _save_authenticated_session(result.get("data", {}), email)
+    if bool(ClassicData.profile.get("identity_completed", false)):
+        await _show_loading("تم تسجيل الدخول. جاري دخول الردهة...")
+        _show_lobby()
+    else:
+        _show_profile_setup()
+
+func _show_signup() -> void:
+    _make_screen("إنشاء حساب", "أنشئ حساباً بالبريد الإلكتروني")
+    signup_email_input = _add_field("البريد الإلكتروني")
+    signup_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+    signup_pass_input = _add_field("كلمة السر", true)
+    signup_confirm_input = _add_field("تأكيد كلمة السر", true)
+    _add_button("إنشاء وإرسال كود التحقق", _do_signup)
+    _add_button("لدي حساب بالفعل", _show_login, true)
+    _add_button("رجوع", _show_welcome, true)
+
+func _do_signup() -> void:
+    if auth_busy:
+        return
+    var email := signup_email_input.text.strip_edges()
+    var password := signup_pass_input.text
+    if email.is_empty() or password.length() < 6:
+        _set_status("اكتب بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل.")
+        return
+    if password != signup_confirm_input.text:
+        _set_status("كلمتا السر غير متطابقتين.")
+        return
+    auth_busy = true
+    _set_status("جاري إنشاء الحساب وإرسال كود التحقق...")
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/signup", {"email": email, "password": password})
+    auth_busy = false
+    if not result.get("ok", false):
+        _set_status(str(result.get("error", "تعذّر إنشاء الحساب.")))
+        return
+    account_store.set_value("pending", "email", email)
+    account_store.save(ACCOUNT_FILE)
+    _show_verify()
+
+func _show_verify() -> void:
+    _make_screen("تأكيد البريد الإلكتروني", "اكتب كود التحقق الذي وصلك في رسالة البريد")
+    verify_code_input = _add_field("كود التحقق")
+    verify_code_input.max_length = 8
+    verify_code_input.keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+    _add_button("تأكيد الحساب", _do_verify)
+    _add_button("رجوع", _show_signup, true)
+
+func _do_verify() -> void:
+    if auth_busy:
+        return
+    var email := str(account_store.get_value("pending", "email", ""))
+    var token := verify_code_input.text.strip_edges()
+    if email.is_empty() or token.is_empty():
+        _set_status("اكتب كود التحقق أولاً.")
+        return
+    auth_busy = true
+    _set_status("جاري تأكيد البريد...")
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/verify", {"email": email, "token": token, "type": "signup"})
+    auth_busy = false
+    if not result.get("ok", false):
+        _set_status(str(result.get("error", "كود التحقق غير صحيح أو انتهت صلاحيته.")))
+        return
+    _save_authenticated_session(result.get("data", {}), email)
+    account_store.erase_section("pending")
+    account_store.save(ACCOUNT_FILE)
+    _show_profile_setup()
+
+func _start_guest() -> void:
+    account_store.set_value("session", "guest_mode", true)
+    account_store.set_value("session", "refresh_token", "")
+    account_store.set_value("session", "email", "")
+    account_store.save(ACCOUNT_FILE)
+    ClassicData.profile["account_mode"] = "guest"
+    ClassicData.call("_save_profile")
+    session_username = str(ClassicData.profile.get("display_name", "GUEST"))
+    _show_profile_setup()
+
+func _show_profile_setup() -> void:
+    _make_screen("إنشاء اللاعب", "اختر اسمك وشخصيتك قبل دخول اللعبة")
+    profile_name_input = _add_field("اسم اللاعب")
+    gender_option = OptionButton.new()
+    gender_option.custom_minimum_size = Vector2(0, 48)
+    gender_option.add_item("ذكر")
+    gender_option.add_item("أنثى")
+    content_box.add_child(gender_option)
+    _add_button("START", _finish_profile)
+    if str(ClassicData.profile.get("account_mode", "")) == "guest":
+        _add_button("العودة لشاشة الدخول", _show_welcome, true)
+
+func _finish_profile() -> void:
+    var player_name := profile_name_input.text.strip_edges()
+    if player_name.length() < 3 or player_name.length() > 18:
+        _set_status("اسم اللاعب يجب أن يكون بين 3 و18 حرفاً.")
+        return
+    ClassicData.profile["display_name"] = player_name
+    ClassicData.profile["gender"] = "female" if gender_option.selected == 1 else "male"
+    ClassicData.profile["identity_completed"] = true
+    ClassicData.call("_save_profile")
+    session_username = player_name
+    await _show_loading("جاري تجهيز الردهة...")
     _show_lobby()
 
+func _show_lobby() -> void:
+    _make_screen("FREE FIRE CLASSIC", "مرحباً " + str(ClassicData.profile.get("display_name", session_username)))
+    _add_button("START — ساحة التدريب", func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
+    _add_button("الشخصية", func(): _set_status("واجهة الشخصية قيد الربط مع عناصر الخزنة."))
+    _add_button("الخزنة", func(): _set_status("الخزنة المحلية محفوظة، وكتالوج العناصر التاريخية يحتاج أصولاً موثّقة."))
+    _add_button("Fire Pass — الموسم 7", func(): _set_status("نظام نقاط الموسم والمهام محفوظ محلياً؛ واجهة المكافآت قيد الربط."))
+    _add_button("الإعدادات", func(): _show_settings())
+    _add_button("تسجيل الخروج", _logout, true)
+
+func _show_settings() -> void:
+    _make_screen("الإعدادات", "إعدادات أساسية محفوظة على الجهاز")
+    _add_button("الجودة: " + str(ClassicData.get_setting("graphics_quality", "low")), func():
+        var next_quality := "medium" if ClassicData.get_setting("graphics_quality", "low") == "low" else "low"
+        ClassicData.set_setting("graphics_quality", next_quality)
+        _show_settings()
+    )
+    _add_button("حد الإطارات: " + str(ClassicData.get_setting("fps_limit", 30)), func():
+        var next_fps := 60 if int(ClassicData.get_setting("fps_limit", 30)) == 30 else 30
+        ClassicData.set_setting("fps_limit", next_fps)
+        Engine.max_fps = next_fps
+        _show_settings()
+    )
+    _add_button("رجوع إلى الردهة", _show_lobby, true)
+
+func _logout() -> void:
+    account_store.erase_section("session")
+    account_store.save(ACCOUNT_FILE)
+    _show_welcome()
