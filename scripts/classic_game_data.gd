@@ -3,7 +3,7 @@ extends Node
 ## This stores player preferences and owned catalog IDs on-device.
 ## It does not pretend to provide online friends, chat, or Garena services.
 
-const SAVE_PATH := "user://classic_profile.cfg"
+var save_path := "user://classic_profile.cfg"
 const DEFAULT_SETTINGS := {
     "language": "ar",
     "graphics_quality": "low",
@@ -46,9 +46,24 @@ var profile: Dictionary = {
 func _ready() -> void:
     _load_profile()
 
+func load_profile_for_identity(identity: String) -> void:
+    var cleaned_identity := identity.strip_edges()
+    if cleaned_identity.is_empty():
+        return
+    var target_path := "user://classic_profile_" + cleaned_identity.sha256_text() + ".cfg"
+    var migration_marker := "user://classic_profile_identity_migrated.cfg"
+    if not FileAccess.file_exists(target_path) and not FileAccess.file_exists(migration_marker):
+        _save_profile()
+        var marker := FileAccess.open(migration_marker, FileAccess.WRITE)
+        if marker != null:
+            marker.store_string(cleaned_identity.sha256_text())
+            marker.close()
+    save_path = target_path
+    _load_profile()
+
 func _load_profile() -> void:
     var cfg := ConfigFile.new()
-    if cfg.load(SAVE_PATH) != OK:
+    if cfg.load(save_path) != OK:
         _initialize_vault()
         _save_profile()
         return
@@ -76,7 +91,7 @@ func _save_profile() -> void:
     cfg.set_value("player", "vault", vault)
     cfg.set_value("player", "season_state", season_state)
     cfg.set_value("player", "profile", profile)
-    cfg.save(SAVE_PATH)
+    cfg.save(save_path)
 
 func set_setting(key: String, value: Variant) -> bool:
     if not DEFAULT_SETTINGS.has(key):

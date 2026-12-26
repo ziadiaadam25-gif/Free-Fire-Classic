@@ -63,6 +63,12 @@ func _auth_request(method: int, endpoint: String, payload: Dictionary = {}) -> D
 
 func _restore_session() -> bool:
     if bool(account_store.get_value("session", "guest_mode", false)):
+        var guest_id := str(account_store.get_value("session", "guest_id", ""))
+        if guest_id.is_empty():
+            guest_id = Crypto.new().generate_random_bytes(16).hex_encode()
+            account_store.set_value("session", "guest_id", guest_id)
+            account_store.save(ACCOUNT_FILE)
+        ClassicData.load_profile_for_identity("guest:" + guest_id)
         session_username = str(ClassicData.profile.get("display_name", "GUEST"))
         return true
     var refresh_token := str(account_store.get_value("session", "refresh_token", ""))
@@ -86,14 +92,24 @@ func _restore_session() -> bool:
     account_store.save(ACCOUNT_FILE)
     return true
 
-func _save_authenticated_session(data: Dictionary, email: String) -> void:
-    account_store.set_value("session", "refresh_token", str(data.get("refresh_token", "")))
+func _save_authenticated_session(data: Dictionary, email: String) -> bool:
+    var refresh_token := str(data.get("refresh_token", ""))
+    if refresh_token.is_empty():
+        return false
+    var user_data: Dictionary = data.get("user", {}) if data.get("user", {}) is Dictionary else {}
+    var user_id := str(user_data.get("id", ""))
+    if user_id.is_empty():
+        user_id = email.strip_edges().to_lower()
+    account_store.set_value("session", "refresh_token", refresh_token)
     account_store.set_value("session", "email", email)
+    account_store.set_value("session", "user_id", user_id)
     account_store.set_value("session", "guest_mode", false)
     account_store.save(ACCOUNT_FILE)
+    ClassicData.load_profile_for_identity("user:" + user_id)
     session_username = email.get_slice("@", 0) if email.contains("@") else "PLAYER"
     ClassicData.profile["account_mode"] = "email"
     ClassicData.call("_save_profile")
+    return true
 
 func _background() -> void:
     var bg := ColorRect.new()
@@ -281,7 +297,9 @@ func _do_login() -> void:
     if not result.get("ok", false):
         _set_status(str(result.get("error", "فشل تسجيل الدخول.")))
         return
-    _save_authenticated_session(result.get("data", {}), email)
+    if not _save_authenticated_session(result.get("data", {}), email):
+        _set_status("تم الدخول، لكن لم يصل رمز الجلسة من الخدمة. أعد المحاولة بعد قليل.")
+        return
     if bool(ClassicData.profile.get("identity_completed", false)):
         await _show_loading("تم تسجيل الدخول. جاري دخول الردهة...")
         _show_lobby()
@@ -343,16 +361,24 @@ func _do_verify() -> void:
     if not result.get("ok", false):
         _set_status(str(result.get("error", "كود التحقق غير صحيح أو انتهت صلاحيته.")))
         return
-    _save_authenticated_session(result.get("data", {}), email)
+    if not _save_authenticated_session(result.get("data", {}), email):
+        _show_login()
+        _set_status("تم تأكيد البريد. سجّل الدخول الآن لإكمال إنشاء اللاعب.")
+        return
     account_store.erase_section("pending")
     account_store.save(ACCOUNT_FILE)
     _show_profile_setup()
 
 func _start_guest() -> void:
+    var guest_id := str(account_store.get_value("session", "guest_id", ""))
+    if guest_id.is_empty():
+        guest_id = Crypto.new().generate_random_bytes(16).hex_encode()
     account_store.set_value("session", "guest_mode", true)
+    account_store.set_value("session", "guest_id", guest_id)
     account_store.set_value("session", "refresh_token", "")
     account_store.set_value("session", "email", "")
     account_store.save(ACCOUNT_FILE)
+    ClassicData.load_profile_for_identity("guest:" + guest_id)
     ClassicData.profile["account_mode"] = "guest"
     ClassicData.call("_save_profile")
     session_username = str(ClassicData.profile.get("display_name", "GUEST"))
@@ -570,62 +596,21 @@ func _make_3d_character_preview() -> void:
     stage.add_child(fill)
     var avatar := Node3D.new()
     avatar.name = "Adam_3D"
+    avatar.set_script(load("res://scripts/lobby/adam_character.gd"))
     stage.add_child(avatar)
-    var model_resource := load("res://assets/characters/adam.glb")
-    if model_resource is PackedScene:
-        var adam_scene := model_resource as PackedScene
-        var adam_instance := adam_scene.instantiate()
-        avatar.add_child(adam_instance)
-        var bounds := AABB()
-        var has_bounds := false
-        var meshes: Array[MeshInstance3D] = []
-        _collect_preview_meshes(adam_instance, meshes)
-        for mesh_node in meshes:
-            var mesh_bounds := mesh_node.global_transform * mesh_node.get_aabb()
-            if not has_bounds:
-                bounds = mesh_bounds
-                has_bounds = true
-            else:
-                bounds = bounds.merge(mesh_bounds)
-        if has_bounds:
-            var center := bounds.get_center()
-            adam_instance.position -= center
-            var max_dim: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-            if max_dim > 0.001:
-                adam_instance.scale = Vector3.ONE * (2.15 / max_dim)
-        var animation := _find_preview_animation(adam_instance)
-        if animation != null:
-            for animation_name in animation.get_animation_list():
-                var n: String = str(animation_name).to_lower()
-                if n.contains("idle") or n.contains("stand") or n.contains("breath"):
-                    animation.play(animation_name)
-                    break
-    else:
+    var loaded := bool(avatar.call("load_character"))
+    if not loaded:
         var warning := Label.new()
-        warning.text = "تعذّر تحميل مجسّم آدم GLB"
+        warning.text = str(avatar.get("load_status"))
         warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         warning.anchor_left = 0.2
         warning.anchor_right = 0.8
         warning.anchor_top = 0.72
         warning.anchor_bottom = 0.80
         add_child(warning)
+    holder.gui_input.connect(avatar.handle_preview_input)
     var turn := create_tween().set_loops()
     turn.tween_property(avatar, "rotation:y", TAU, 8.0).from(0.0)
-
-func _collect_preview_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
-    if node is MeshInstance3D:
-        output.append(node as MeshInstance3D)
-    for child in node.get_children():
-        _collect_preview_meshes(child, output)
-
-func _find_preview_animation(node: Node) -> AnimationPlayer:
-    if node is AnimationPlayer:
-        return node as AnimationPlayer
-    for child in node.get_children():
-        var found := _find_preview_animation(child)
-        if found != null:
-            return found
-    return null
 
 func _preview_capsule(parent: Node3D, node_name: String, pos: Vector3, scale_value: Vector3, material: Material) -> void:
     var mesh_node := MeshInstance3D.new()

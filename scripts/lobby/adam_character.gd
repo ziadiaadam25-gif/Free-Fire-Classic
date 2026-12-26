@@ -28,6 +28,7 @@ func load_character() -> bool:
         return false
 
     add_child(model_instance)
+    _fit_model_to_preview()
     var skeleton := _find_skeleton(model_instance)
     if skeleton == null:
         model_instance.queue_free()
@@ -43,6 +44,34 @@ func load_character() -> bool:
     else:
         load_status = "تم تحميل آدم؛ نحتاج إضافة حركاته لاحقاً."
     return true
+
+func _fit_model_to_preview() -> void:
+    if model_instance == null:
+        return
+    var meshes: Array[MeshInstance3D] = []
+    _collect_meshes(model_instance, meshes)
+    var bounds := AABB()
+    var has_bounds := false
+    for mesh_node in meshes:
+        var mesh_bounds := mesh_node.global_transform * mesh_node.get_aabb()
+        if not has_bounds:
+            bounds = mesh_bounds
+            has_bounds = true
+        else:
+            bounds = bounds.merge(mesh_bounds)
+    if not has_bounds:
+        return
+    var max_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+    if max_dimension <= 0.001:
+        return
+    model_instance.position -= bounds.get_center()
+    model_instance.scale = Vector3.ONE * (2.15 / max_dimension)
+
+func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
+    if node is MeshInstance3D:
+        output.append(node as MeshInstance3D)
+    for child in node.get_children():
+        _collect_meshes(child, output)
 
 func _play_idle_animation() -> void:
     if animation_player == null:
