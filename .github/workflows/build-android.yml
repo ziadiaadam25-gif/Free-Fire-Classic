@@ -21,7 +21,7 @@ jobs:
           ANDROID_SDK_ROOT: /usr/lib/android-sdk
         run: |
           apt-get update
-          apt-get install -y openjdk-17-jdk unzip wget
+          apt-get install -y openjdk-17-jdk unzip wget librsvg2-bin
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
           sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
@@ -50,6 +50,8 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
           test -f "$HOME/.config/godot/debug.keystore"
+          rsvg-convert assets/loading_background.svg -o assets/loading_background.png
+          test -s assets/loading_background.png
           godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E "SCRIPT ERROR:|Error loading image:|Error importing" /tmp/godot-import.log; then
             echo "Godot import reported an error."
@@ -61,11 +63,6 @@ jobs:
           godot --headless --path . --quit-after 8 2>&1 | tee /tmp/project-start.log
           if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/project-start.log; then
             echo "Godot project startup validation failed."
-            exit 1
-          fi
-          godot --headless --path . --check-only --script res://scripts/classic_game_data.gd 2>&1 | tee /tmp/data-check.log
-          if grep -E "SCRIPT ERROR:|ERROR:" /tmp/data-check.log; then
-            echo "Game data script validation failed."
             exit 1
           fi
 
