@@ -410,6 +410,9 @@ func _show_lobby() -> void:
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(shade)
 
+    # Center stage: 3D character base prototype; replace with the attributed Adam GLB.
+    _make_3d_character_preview()
+
     var top := PanelContainer.new()
     top.anchor_left = 0.02
     top.anchor_right = 0.98
@@ -523,6 +526,101 @@ func _show_lobby() -> void:
     status.add_theme_font_size_override("font_size", 14)
     status.add_theme_color_override("font_color", WHITE)
     add_child(status)
+
+func _make_3d_character_preview() -> void:
+    var holder := SubViewportContainer.new()
+    holder.anchor_left = 0.27
+    holder.anchor_right = 0.70
+    holder.anchor_top = 0.16
+    holder.anchor_bottom = 0.88
+    holder.stretch = true
+    holder.mouse_filter = Control.MOUSE_FILTER_STOP
+    add_child(holder)
+
+    var viewport := SubViewport.new()
+    viewport.size = Vector2i(520, 620)
+    viewport.transparent_bg = true
+    viewport.world_3d = World3D.new()
+    viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    holder.add_child(viewport)
+
+    var stage := Node3D.new()
+    viewport.add_child(stage)
+    var camera := Camera3D.new()
+    camera.position = Vector3(0, 1.25, 4.8)
+    camera.look_at(Vector3(0, 1.05, 0))
+    camera.fov = 34.0
+    stage.add_child(camera)
+    camera.current = true
+
+    var light := DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-28, -35, 0)
+    light.light_energy = 1.35
+    stage.add_child(light)
+    var fill := OmniLight3D.new()
+    fill.position = Vector3(1.8, 2.1, 2.5)
+    fill.light_energy = 0.65
+    fill.omni_range = 8.0
+    stage.add_child(fill)
+
+    var avatar := Node3D.new()
+    avatar.name = "Adam_3D_BasePrototype"
+    stage.add_child(avatar)
+
+    var skin := StandardMaterial3D.new()
+    skin.albedo_color = Color(0.78, 0.57, 0.40)
+    var shirt := StandardMaterial3D.new()
+    shirt.albedo_color = Color(0.91, 0.92, 0.88)
+    var pants := StandardMaterial3D.new()
+    pants.albedo_color = Color(0.18, 0.25, 0.34)
+    var shoes := StandardMaterial3D.new()
+    shoes.albedo_color = Color(0.10, 0.11, 0.13)
+    var hair := StandardMaterial3D.new()
+    hair.albedo_color = Color(0.10, 0.09, 0.08)
+
+    _preview_capsule(avatar, "Body", Vector3(0, 1.18, 0), Vector3(0.38, 0.48, 0.22), shirt)
+    _preview_sphere(avatar, "Head", Vector3(0, 1.88, 0), Vector3(0.22, 0.27, 0.20), skin)
+    _preview_sphere(avatar, "Hair", Vector3(0, 2.06, -0.01), Vector3(0.22, 0.12, 0.20), hair)
+    _preview_capsule(avatar, "LeftArm", Vector3(-0.43, 1.22, 0), Vector3(0.12, 0.38, 0.12), shirt)
+    _preview_capsule(avatar, "RightArm", Vector3(0.43, 1.22, 0), Vector3(0.12, 0.38, 0.12), shirt)
+    _preview_capsule(avatar, "LeftLeg", Vector3(-0.16, 0.53, 0), Vector3(0.15, 0.48, 0.15), pants)
+    _preview_capsule(avatar, "RightLeg", Vector3(0.16, 0.53, 0), Vector3(0.15, 0.48, 0.15), pants)
+    _preview_box(avatar, "LeftShoe", Vector3(-0.16, 0.08, 0.08), Vector3(0.19, 0.12, 0.32), shoes)
+    _preview_box(avatar, "RightShoe", Vector3(0.16, 0.08, 0.08), Vector3(0.19, 0.12, 0.32), shoes)
+
+    # Continuous full turn for preview.
+    var turn := create_tween().set_loops()
+    turn.tween_property(avatar, "rotation:y", TAU, 8.0).from(0.0)
+
+func _preview_capsule(parent: Node3D, node_name: String, pos: Vector3, scale_value: Vector3, material: Material) -> void:
+    var mesh_node := MeshInstance3D.new()
+    mesh_node.name = node_name
+    var mesh := CapsuleMesh.new()
+    mesh.radius = 0.5
+    mesh.height = 1.8
+    mesh_node.mesh = mesh
+    mesh_node.position = pos
+    mesh_node.scale = scale_value
+    mesh_node.material_override = material
+    parent.add_child(mesh_node)
+
+func _preview_sphere(parent: Node3D, node_name: String, pos: Vector3, scale_value: Vector3, material: Material) -> void:
+    var mesh_node := MeshInstance3D.new()
+    mesh_node.name = node_name
+    mesh_node.mesh = SphereMesh.new()
+    mesh_node.position = pos
+    mesh_node.scale = scale_value
+    mesh_node.material_override = material
+    parent.add_child(mesh_node)
+
+func _preview_box(parent: Node3D, node_name: String, pos: Vector3, scale_value: Vector3, material: Material) -> void:
+    var mesh_node := MeshInstance3D.new()
+    mesh_node.name = node_name
+    mesh_node.mesh = BoxMesh.new()
+    mesh_node.position = pos
+    mesh_node.scale = scale_value
+    mesh_node.material_override = material
+    parent.add_child(mesh_node)
 
 func _lobby_menu_button(parent: Control, caption: String, action: Callable) -> void:
     var button := Button.new()
