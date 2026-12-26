@@ -20,10 +20,37 @@ const MUTED := Color(0.70, 0.73, 0.75)
 func _ready() -> void:
     account_store.load(ACCOUNT_FILE)
     session_username = str(account_store.get_value("session", "username", ""))
+    await _show_loading()
     if session_username != "" and account_store.has_section_key("accounts", session_username):
         _show_lobby()
     else:
         _show_welcome()
+
+func _show_loading() -> void:
+    _clear()
+    _background()
+    _panel(self, Vector2(350, 500), Vector2(580, 112), Color(0.02, 0.025, 0.03, 0.94), GOLD)
+    _label(self, "FREE FIRE CLASSIC", Vector2(390, 510), Vector2(500, 38), 25, GOLD, true)
+    _label(self, "جاري تجهيز اللوبي..." if not english else "LOADING LOBBY...", Vector2(390, 548), Vector2(500, 24), 14, WHITE, true)
+    var bar := ProgressBar.new()
+    bar.position = Vector2(410, 580)
+    bar.size = Vector2(460, 14)
+    bar.min_value = 0
+    bar.max_value = 100
+    bar.value = 0
+    bar.show_percentage = false
+    var fill := StyleBoxFlat.new()
+    fill.bg_color = GOLD
+    fill.set_corner_radius_all(5)
+    bar.add_theme_stylebox_override("fill", fill)
+    var track := StyleBoxFlat.new()
+    track.bg_color = Color(0.13, 0.14, 0.15)
+    track.set_corner_radius_all(5)
+    bar.add_theme_stylebox_override("background", track)
+    add_child(bar)
+    var tween := create_tween()
+    tween.tween_property(bar, "value", 100.0, 1.1)
+    await tween.finished
 
 func _label(parent: Node, value: String, pos: Vector2, box_size: Vector2, font_size: int, color: Color, centered := false) -> Label:
     var item := Label.new()
@@ -82,26 +109,20 @@ func _background() -> void:
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     var sky := ColorRect.new()
-    sky.position = Vector2(0, 0)
-    sky.size = Vector2(1280, 450)
+    sky.position = Vector2.ZERO
+    sky.size = Vector2(1280, 455)
     sky.color = Color(0.17, 0.12, 0.095)
     add_child(sky)
-    var hills := ColorRect.new()
-    hills.position = Vector2(0, 390)
-    hills.size = Vector2(1280, 160)
-    hills.color = Color(0.105, 0.105, 0.095)
-    add_child(hills)
+    var distant := ColorRect.new()
+    distant.position = Vector2(0, 365)
+    distant.size = Vector2(1280, 145)
+    distant.color = Color(0.105, 0.105, 0.095)
+    add_child(distant)
     var ground := ColorRect.new()
-    ground.position = Vector2(0, 540)
-    ground.size = Vector2(1280, 180)
+    ground.position = Vector2(0, 500)
+    ground.size = Vector2(1280, 220)
     ground.color = Color(0.055, 0.065, 0.06)
     add_child(ground)
-    # Decorative warm light, not a logo or app badge.
-    var glow := ColorRect.new()
-    glow.position = Vector2(470, 90)
-    glow.size = Vector2(340, 430)
-    glow.color = Color(0.35, 0.17, 0.075, 0.22)
-    add_child(glow)
 
 func _show_welcome() -> void:
     current_page = "welcome"
