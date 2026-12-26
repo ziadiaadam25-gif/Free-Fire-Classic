@@ -458,12 +458,39 @@ func _show_lobby() -> void:
     left_menu.anchor_bottom = 0.78
     left_menu.add_theme_constant_override("separation", 8)
     add_child(left_menu)
+    _lobby_menu_button(left_menu, "التعليمات", func(): _set_status("التعليمات الكلاسيكية قيد الإعداد."))
+    _lobby_menu_button(left_menu, "الترتيب", func(): _set_status("لوحة الترتيب قيد التطوير."))
+    _lobby_menu_button(left_menu, "الأخبار", func(): _set_status("أخبار اللعبة قيد الربط."))
     _lobby_menu_button(left_menu, "الفعاليات", func(): _set_status("صفحة الفعاليات قيد التطوير."))
-    _lobby_menu_button(left_menu, "المهام", func(): _set_status("المهام والمكافآت قيد الربط."))
-    _lobby_menu_button(left_menu, "Fire Pass الموسم 7", func(): _set_status("واجهة Fire Pass قيد التطوير."))
-    _lobby_menu_button(left_menu, "الأصدقاء", func(): _set_status("الأصدقاء المحليون فقط حالياً."))
-    _lobby_menu_button(left_menu, "الخزنة", func(): _set_status("الخزنة وكتالوج العناصر قيد التطوير."))
-    _lobby_menu_button(left_menu, "المتجر", func(): _set_status("المتجر قيد التطوير."))
+
+    var friends_panel := PanelContainer.new()
+    friends_panel.anchor_left = 0.715
+    friends_panel.anchor_right = 0.975
+    friends_panel.anchor_top = 0.17
+    friends_panel.anchor_bottom = 0.52
+    var friends_style := StyleBoxFlat.new()
+    friends_style.bg_color = Color(0.025, 0.04, 0.055, 0.82)
+    friends_style.border_color = Color(0.72, 0.58, 0.36, 0.72)
+    friends_style.set_border_width_all(1)
+    friends_style.set_corner_radius_all(7)
+    friends_panel.add_theme_stylebox_override("panel", friends_style)
+    add_child(friends_panel)
+    var friends_box := VBoxContainer.new()
+    friends_box.add_theme_constant_override("separation", 8)
+    friends_panel.add_child(friends_box)
+    var friends_title := Label.new()
+    friends_title.text = "الأصدقاء / الفريق"
+    friends_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    friends_title.add_theme_font_size_override("font_size", 18)
+    friends_title.add_theme_color_override("font_color", GOLD)
+    friends_box.add_child(friends_title)
+    var friend_line := Label.new()
+    friend_line.text = "＋ إضافة صديق\\nلا يوجد لاعب متصل"
+    friend_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    friend_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    friend_line.add_theme_font_size_override("font_size", 15)
+    friend_line.add_theme_color_override("font_color", WHITE)
+    friends_box.add_child(friend_line)
 
     var mode_panel := PanelContainer.new()
     mode_panel.anchor_left = 0.70
