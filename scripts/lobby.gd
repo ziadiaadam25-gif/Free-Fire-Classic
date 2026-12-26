@@ -96,11 +96,11 @@ func _background() -> void:
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     var art := TextureRect.new()
-    art.texture = load("res://assets/loading_background.svg")
+    art.texture = load("res://assets/season7_loading_art.jpg")
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-    art.modulate = Color(0.72, 0.78, 0.86, 0.82)
+    art.modulate = Color.WHITE
     add_child(art)
 
 func _clear() -> void:
@@ -118,20 +118,12 @@ func _show_garena_intro() -> void:
     var logo := TextureRect.new()
     logo.texture = load("res://assets/garena_logo.jpg")
     logo.set_anchors_preset(Control.PRESET_CENTER)
-    logo.position = Vector2(-135, -170)
-    logo.size = Vector2(270, 215)
+    logo.position = Vector2(-190, -150)
+    logo.size = Vector2(380, 300)
     logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    logo.modulate = Color.WHITE
     add_child(logo)
-    var word := Label.new()
-    word.text = "GARENA"
-    word.set_anchors_preset(Control.PRESET_CENTER)
-    word.position = Vector2(-180, 65)
-    word.size = Vector2(360, 55)
-    word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    word.add_theme_font_size_override("font_size", 38)
-    word.add_theme_color_override("font_color", Color(0.88, 0.08, 0.12))
-    add_child(word)
     await get_tree().create_timer(1.8).timeout
 
 func _show_loading(message: String) -> void:
@@ -389,7 +381,7 @@ func _finish_profile() -> void:
 func _show_lobby() -> void:
     _clear()
     var bg := TextureRect.new()
-    bg.texture = load("res://assets/classic_lobby_background.svg")
+    bg.texture = load("res://assets/classic_lobby_background.jpg")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

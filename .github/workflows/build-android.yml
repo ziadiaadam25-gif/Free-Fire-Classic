@@ -20,9 +20,13 @@ jobs:
           apt-get install -y curl
           mkdir -p assets
           curl -fL --retry 3 --connect-timeout 20 "https://upload.wikimedia.org/wikipedia/commons/d/d2/Garena_Sea_Ltd.jpg" -o assets/garena_logo.jpg
-          curl -fL --retry 3 --connect-timeout 20 "https://pbs.twimg.com/media/DtX4Pf-VsAEqezr.jpg" -o assets/season7_loading_art.jpg
+          curl -fL --retry 3 --connect-timeout 20 "https://ds-images.bolavip.com/news/image/1200/740/?src=https%3A%2F%2Fimages.bolavip.com%2Fwebp%2Ffull%2FBVP_20181128_BVP_303286_ddfree_crop1543409762584jpg_242310155.webp" -o assets/season7_loading_art.jpg
+          curl -fL --retry 3 --connect-timeout 20 "https://cdn.oneesports.id/wp-content/uploads/sites/2/2024/04/431988658_1600205830795634_5755748194610695201_n-1024x576.jpg" -o assets/classic_lobby_background.jpg
           test -s assets/garena_logo.jpg
           test -s assets/season7_loading_art.jpg
+          test -s assets/classic_lobby_background.jpg
+          file assets/garena_logo.jpg assets/season7_loading_art.jpg assets/classic_lobby_background.jpg
+          identify assets/garena_logo.jpg assets/season7_loading_art.jpg assets/classic_lobby_background.jpg
 
       - name: Install Android SDK packages and export templates
         env:
