@@ -4,6 +4,9 @@ config_version=5
 config/name="Free Fire Classic"
 run/main_scene="res://scenes/lobby.tscn"
 config/icon="res://assets/classic_icon.svg"
+boot_splash/image="res://assets/classic_icon.svg"
+boot_splash/fullsize=false
+boot_splash/use_filter=true
 
 [display]
 window/size/viewport_width=1280
