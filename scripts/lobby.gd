@@ -355,13 +355,149 @@ func _finish_profile() -> void:
     _show_lobby()
 
 func _show_lobby() -> void:
-    _make_screen("FREE FIRE CLASSIC", "مرحباً " + str(ClassicData.profile.get("display_name", session_username)))
-    _add_button("START — ساحة التدريب", func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
-    _add_button("الشخصية", func(): _set_status("واجهة الشخصية قيد الربط مع عناصر الخزنة."))
-    _add_button("الخزنة", func(): _set_status("الخزنة المحلية محفوظة، وكتالوج العناصر التاريخية يحتاج أصولاً موثّقة."))
-    _add_button("Fire Pass — الموسم 7", func(): _set_status("نظام نقاط الموسم والمهام محفوظ محلياً؛ واجهة المكافآت قيد الربط."))
-    _add_button("الإعدادات", func(): _show_settings())
-    _add_button("تسجيل الخروج", _logout, true)
+    _clear()
+    var bg := TextureRect.new()
+    bg.texture = load("res://assets/classic_lobby_background.svg")
+    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    add_child(bg)
+
+    var shade := ColorRect.new()
+    shade.color = Color(0.015, 0.025, 0.035, 0.24)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(shade)
+
+    var top := PanelContainer.new()
+    top.anchor_left = 0.02
+    top.anchor_right = 0.98
+    top.anchor_top = 0.025
+    top.anchor_bottom = 0.14
+    var top_style := StyleBoxFlat.new()
+    top_style.bg_color = Color(0.035, 0.055, 0.075, 0.82)
+    top_style.border_color = Color(0.92, 0.65, 0.28, 0.8)
+    top_style.set_border_width_all(2)
+    top_style.set_corner_radius_all(12)
+    top.add_theme_stylebox_override("panel", top_style)
+    add_child(top)
+    var top_row := HBoxContainer.new()
+    top_row.add_theme_constant_override("separation", 16)
+    top.add_child(top_row)
+    var brand := Label.new()
+    brand.text = "FREE FIRE CLASSIC"
+    brand.add_theme_font_size_override("font_size", 24)
+    brand.add_theme_color_override("font_color", GOLD)
+    brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top_row.add_child(brand)
+    var player_tag := Label.new()
+    player_tag.text = "👤 " + str(ClassicData.profile.get("display_name", session_username)) + "   LV.1"
+    player_tag.add_theme_font_size_override("font_size", 18)
+    player_tag.add_theme_color_override("font_color", WHITE)
+    top_row.add_child(player_tag)
+
+    var currency := Label.new()
+    currency.text = "🪙  0       💎  0"
+    currency.anchor_left = 0.72
+    currency.anchor_right = 0.97
+    currency.anchor_top = 0.16
+    currency.anchor_bottom = 0.23
+    currency.add_theme_font_size_override("font_size", 20)
+    currency.add_theme_color_override("font_color", Color(1.0, 0.83, 0.42))
+    currency.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    add_child(currency)
+
+    var left_menu := VBoxContainer.new()
+    left_menu.anchor_left = 0.025
+    left_menu.anchor_right = 0.24
+    left_menu.anchor_top = 0.23
+    left_menu.anchor_bottom = 0.78
+    left_menu.add_theme_constant_override("separation", 8)
+    add_child(left_menu)
+    _lobby_menu_button(left_menu, "الفعاليات", func(): _set_status("صفحة الفعاليات قيد التطوير."))
+    _lobby_menu_button(left_menu, "المهام", func(): _set_status("المهام والمكافآت قيد الربط."))
+    _lobby_menu_button(left_menu, "Fire Pass الموسم 7", func(): _set_status("واجهة Fire Pass قيد التطوير."))
+    _lobby_menu_button(left_menu, "الأصدقاء", func(): _set_status("الأصدقاء المحليون فقط حالياً."))
+    _lobby_menu_button(left_menu, "الخزنة", func(): _set_status("الخزنة وكتالوج العناصر قيد التطوير."))
+    _lobby_menu_button(left_menu, "المتجر", func(): _set_status("المتجر قيد التطوير."))
+
+    var mode_panel := PanelContainer.new()
+    mode_panel.anchor_left = 0.70
+    mode_panel.anchor_right = 0.975
+    mode_panel.anchor_top = 0.60
+    mode_panel.anchor_bottom = 0.88
+    var mode_style := StyleBoxFlat.new()
+    mode_style.bg_color = Color(0.025, 0.04, 0.055, 0.88)
+    mode_style.border_color = GOLD
+    mode_style.set_border_width_all(2)
+    mode_style.set_corner_radius_all(12)
+    mode_panel.add_theme_stylebox_override("panel", mode_style)
+    add_child(mode_panel)
+    var mode_box := VBoxContainer.new()
+    mode_box.add_theme_constant_override("separation", 7)
+    mode_panel.add_child(mode_box)
+    var mode_title := Label.new()
+    mode_title.text = "CLASSIC BATTLE"
+    mode_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    mode_title.add_theme_font_size_override("font_size", 20)
+    mode_title.add_theme_color_override("font_color", GOLD)
+    mode_box.add_child(mode_title)
+    var mode_desc := Label.new()
+    mode_desc.text = "ساحة التدريب • لاعب واحد"
+    mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    mode_desc.add_theme_font_size_override("font_size", 14)
+    mode_desc.add_theme_color_override("font_color", WHITE)
+    mode_box.add_child(mode_desc)
+    var start_btn := Button.new()
+    start_btn.text = "START"
+    start_btn.custom_minimum_size = Vector2(0, 54)
+    start_btn.add_theme_font_size_override("font_size", 24)
+    start_btn.add_theme_color_override("font_color", Color(0.08, 0.08, 0.08))
+    var start_style := StyleBoxFlat.new()
+    start_style.bg_color = GOLD
+    start_style.set_corner_radius_all(8)
+    start_btn.add_theme_stylebox_override("normal", start_style)
+    start_btn.add_theme_stylebox_override("hover", start_style)
+    start_btn.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
+    mode_box.add_child(start_btn)
+
+    var bottom := HBoxContainer.new()
+    bottom.anchor_left = 0.26
+    bottom.anchor_right = 0.68
+    bottom.anchor_top = 0.89
+    bottom.anchor_bottom = 0.98
+    bottom.add_theme_constant_override("separation", 12)
+    add_child(bottom)
+    _lobby_menu_button(bottom, "الشخصية", func(): _set_status("واجهة الشخصية قيد الربط."))
+    _lobby_menu_button(bottom, "الإعدادات", _show_settings)
+    _lobby_menu_button(bottom, "خروج", _logout)
+
+    var status := Label.new()
+    status.text = "ردهة تجريبية — بعض القوائم شكلية ولم تُفعّل بعد"
+    status.anchor_left = 0.25
+    status.anchor_right = 0.68
+    status.anchor_top = 0.80
+    status.anchor_bottom = 0.86
+    status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    status.add_theme_font_size_override("font_size", 14)
+    status.add_theme_color_override("font_color", WHITE)
+    add_child(status)
+
+func _lobby_menu_button(parent: Control, caption: String, action: Callable) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(0, 42)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 17)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.025, 0.045, 0.065, 0.86)
+    normal.border_color = Color(0.72, 0.58, 0.36, 0.72)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(7)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", normal)
+    button.add_theme_color_override("font_color", WHITE)
+    button.pressed.connect(action)
+    parent.add_child(button)
 
 func _show_settings() -> void:
     _make_screen("الإعدادات", "إعدادات أساسية محفوظة على الجهاز")
