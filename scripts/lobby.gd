@@ -349,6 +349,9 @@ func _mesh_node(parent: Node3D, mesh: Mesh, material: Material, pos: Vector3) ->
     return n
 
 func _build_lobby_world() -> void:
+    _lobby_arm_nodes.clear()
+    _lobby_leg_nodes.clear()
+    _lobby_anim = "idle"
     var holder := SubViewportContainer.new()
     holder.position = Vector2(205, 82)
     holder.size = Vector2(860, 565)
