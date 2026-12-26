@@ -87,9 +87,18 @@ func _restore_session() -> bool:
     var data: Dictionary = result.get("data", {})
     account_store.set_value("session", "refresh_token", str(data.get("refresh_token", refresh_token)))
     account_store.set_value("session", "guest_mode", false)
+    var user_data: Dictionary = data.get("user", {}) if data.get("user", {}) is Dictionary else {}
+    var user_id := str(user_data.get("id", account_store.get_value("session", "user_id", "")))
+    if user_id.is_empty():
+        user_id = str(account_store.get_value("session", "email", "")).strip_edges().to_lower()
+    account_store.set_value("session", "user_id", user_id)
     var email := str(account_store.get_value("session", "email", ""))
     session_username = email.get_slice("@", 0) if email.contains("@") else "PLAYER"
     account_store.save(ACCOUNT_FILE)
+    if not user_id.is_empty():
+        ClassicData.load_profile_for_identity("user:" + user_id)
+        ClassicData.profile["account_mode"] = "email"
+        ClassicData.call("_save_profile")
     return true
 
 func _save_authenticated_session(data: Dictionary, email: String) -> bool:
@@ -608,7 +617,7 @@ func _make_3d_character_preview() -> void:
         warning.anchor_top = 0.72
         warning.anchor_bottom = 0.80
         add_child(warning)
-    holder.gui_input.connect(avatar.handle_preview_input)
+    holder.gui_input.connect(Callable(avatar, "handle_preview_input"))
     var turn := create_tween().set_loops()
     turn.tween_property(avatar, "rotation:y", TAU, 8.0).from(0.0)
 

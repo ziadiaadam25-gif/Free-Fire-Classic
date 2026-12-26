@@ -53,6 +53,7 @@ func load_profile_for_identity(identity: String) -> void:
     var target_path := "user://classic_profile_" + cleaned_identity.sha256_text() + ".cfg"
     var migration_marker := "user://classic_profile_identity_migrated.cfg"
     if not FileAccess.file_exists(target_path) and not FileAccess.file_exists(migration_marker):
+        save_path = target_path
         _save_profile()
         var marker := FileAccess.open(migration_marker, FileAccess.WRITE)
         if marker != null:
