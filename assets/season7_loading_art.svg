@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#161d2b"/><stop offset=".48" stop-color="#4a3b3b"/><stop offset="1" stop-color="#171a20"/></linearGradient>
+ <radialGradient id="lamp"><stop stop-color="#f8d28a" stop-opacity=".7"/><stop offset="1" stop-color="#f8d28a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="metal"><stop stop-color="#d7b77d"/><stop offset=".5" stop-color="#68513d"/><stop offset="1" stop-color="#1c242d"/></linearGradient>
+</defs>
+<rect width="1280" height="720" fill="url(#bg)"/>
+<circle cx="640" cy="300" r="360" fill="url(#lamp)"/>
+<g fill="#141b24" opacity=".9">
+ <path d="M0 180H230V510H0Z M1050 130H1280V520H1050Z"/>
+ <path d="M40 180V520 M100 180V520 M160 180V520 M220 180V520 M1080 130V520 M1140 130V520 M1200 130V520" stroke="#a98a5b" stroke-width="8"/>
+ <path d="M0 250H230 M0 350H230 M0 450H230 M1050 220H1280 M1050 320H1280 M1050 420H1280" stroke="#8e704a" stroke-width="7"/>
+</g>
+<g transform="translate(640 285)" stroke="#10161e" stroke-width="7" stroke-linejoin="round">
+ <circle cx="0" cy="-85" r="48" fill="#b79a76"/>
+ <path d="M-48 -110Q0 -165 48 -110L35 -97H-35Z" fill="#252b32"/>
+ <path d="M-55 -35Q0 -65 55 -35L85 130 45 160 30 85 20 260H-20L-30 85 -45 160 -85 130Z" fill="url(#metal)"/>
+ <path d="M-50 -20L-115 100 -90 120 -20 40 M50 -20L115 100 90 120 20 40" fill="#3b4248"/>
+ <path d="M-20 260L-65 400 -25 410 5 300 M20 260L65 400 25 410 -5 300" fill="#222b35"/>
+ <circle cx="0" cy="20" r="24" fill="#c39b4c"/>
+ <circle cx="0" cy="20" r="12" fill="#26343b"/>
+</g>
+<g fill="#121920"><path d="M0 560Q200 520 400 560T800 550T1280 550V720H0Z"/></g>
+<text x="640" y="635" text-anchor="middle" font-family="Arial,sans-serif" font-size="40" font-weight="bold" letter-spacing="7" fill="#e6bd78">STEAMPUNK REVOLUTION</text>
+<text x="640" y="675" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" letter-spacing="5" fill="#f1e7d5">ELITE PASS • SEASON 7 • DECEMBER 2018</text>
+</svg>
