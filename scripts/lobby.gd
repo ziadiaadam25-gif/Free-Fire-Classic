@@ -213,30 +213,43 @@ func _show_loading(message: String) -> void:
 func _make_screen(title_text: String, subtitle_text: String = "") -> VBoxContainer:
     _clear()
     _background()
+    # Responsive card: the previous fixed 540x570 panel was clipped on
+    # landscape phones, hiding the email/password fields and action buttons.
     var card := PanelContainer.new()
-    card.set_anchors_preset(Control.PRESET_CENTER)
-    card.position = Vector2(-270, -285)
-    card.size = Vector2(540, 570)
+    card.anchor_left = 0.08
+    card.anchor_right = 0.92
+    card.anchor_top = 0.04
+    card.anchor_bottom = 0.96
+    card.offset_left = 0
+    card.offset_right = 0
+    card.offset_top = 0
+    card.offset_bottom = 0
     var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color(0.035, 0.045, 0.065, 0.94)
-    panel_style.border_color = Color(1.0, 0.68, 0.16, 0.65)
+    panel_style.bg_color = Color(0.035, 0.045, 0.065, 0.96)
+    panel_style.border_color = Color(1.0, 0.68, 0.16, 0.75)
     panel_style.set_border_width_all(2)
     panel_style.set_corner_radius_all(18)
     card.add_theme_stylebox_override("panel", panel_style)
     add_child(card)
     var margin := MarginContainer.new()
-    margin.add_theme_constant_override("margin_left", 30)
-    margin.add_theme_constant_override("margin_right", 30)
-    margin.add_theme_constant_override("margin_top", 24)
-    margin.add_theme_constant_override("margin_bottom", 24)
+    margin.add_theme_constant_override("margin_left", 18)
+    margin.add_theme_constant_override("margin_right", 18)
+    margin.add_theme_constant_override("margin_top", 12)
+    margin.add_theme_constant_override("margin_bottom", 12)
     card.add_child(margin)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    margin.add_child(scroll)
     content_box = VBoxContainer.new()
-    content_box.add_theme_constant_override("separation", 12)
-    margin.add_child(content_box)
+    content_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content_box.add_theme_constant_override("separation", 8)
+    scroll.add_child(content_box)
     var title := Label.new()
     title.text = title_text
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 30)
+    title.add_theme_font_size_override("font_size", 26)
     title.add_theme_color_override("font_color", GOLD)
     content_box.add_child(title)
     if not subtitle_text.is_empty():
@@ -244,7 +257,7 @@ func _make_screen(title_text: String, subtitle_text: String = "") -> VBoxContain
         subtitle.text = subtitle_text
         subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        subtitle.add_theme_font_size_override("font_size", 16)
+        subtitle.add_theme_font_size_override("font_size", 15)
         subtitle.add_theme_color_override("font_color", MUTED)
         content_box.add_child(subtitle)
     status_label = Label.new()
@@ -359,10 +372,56 @@ func _do_signup() -> void:
     if not result.get("ok", false):
         _set_status(str(result.get("error", "تعذّر إنشاء الحساب.")))
         return
+    var signup_data: Dictionary = result.get("data", {})
+    var user_data: Dictionary = signup_data.get("user", {}) if signup_data.get("user", {}) is Dictionary else {}
+    var identities: Array = user_data.get("identities", []) if user_data.get("identities", []) is Array else []
+    if user_data.is_empty() or (user_data.has("id") and identities.is_empty()):
+        _set_status("هذا البريد مسجّل من قبل. جرّب تسجيل الدخول أو استعمل بريداً آخر.")
+        return
     account_store.set_value("pending", "email", email)
     account_store.save(ACCOUNT_FILE)
-    _show_login()
-    _set_status("تفقد Gmail واضغط رابط تأكيد البريد، وبعدها سجّل الدخول بنفس البريد وكلمة السر.")
+    _show_signup_pending(email)
+
+func _show_signup_pending(email: String) -> void:
+    _make_screen("تحقّق من بريدك الإلكتروني", "بعثنا طلب تأكيد الحساب إلى:\n" + email)
+    var note := Label.new()
+    note.text = "افتح رسالة Supabase في Gmail واضغط رابط التأكيد. بعد التأكيد ارجع للتطبيق وسجّل الدخول بنفس الإيميل وكلمة السر."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    note.add_theme_color_override("font_color", WHITE)
+    content_box.add_child(note)
+    _add_button("تم تأكيد البريد — تسجيل الدخول", _show_login)
+    _add_button("إعادة إرسال رسالة التأكيد", _resend_signup_confirmation, true)
+    _add_button("رجوع", _show_welcome, true)
+
+func _resend_signup_confirmation() -> void:
+    if auth_busy:
+        return
+    var email := str(account_store.get_value("pending", "email", "")).strip_edges()
+    if email.is_empty():
+        _set_status("اكتب بريدك من جديد في صفحة إنشاء الحساب.")
+        return
+    auth_busy = true
+    _set_status("جاري إعادة إرسال رسالة التأكيد...")
+    var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/resend", {"type": "signup", "email": email})
+    auth_busy = false
+    if result.get("ok", false):
+        _set_status("تم قبول طلب الإرسال. تفقد صندوق الوارد والرسائل غير المرغوب فيها.")
+    else:
+        _set_status(_friendly_auth_error(result))
+
+func _friendly_auth_error(result: Dictionary) -> String:
+    var raw := str(result.get("error", ""))
+    var lower := raw.to_lower()
+    if lower.contains("email_address_not_authorized"):
+        return "Supabase حالياً يسمح بالإرسال فقط إلى عناوين أعضاء المشروع. يلزم إعداد SMTP خاص لإرسال الرسائل إلى بقية عناوين Gmail."
+    if lower.contains("over_email_send_rate_limit") or lower.contains("rate limit"):
+        return "تجاوز المشروع حد إرسال الرسائل. استنّى قبل إعادة المحاولة أو اضبط SMTP خاصاً."
+    if lower.contains("user_already_exists") or lower.contains("already registered"):
+        return "هذا البريد عنده حساب بالفعل. استعمل صفحة تسجيل الدخول."
+    if lower.contains("email not confirmed"):
+        return "مازال البريد غير مؤكّد. افتح رسالة التأكيد أولاً."
+    return raw if not raw.is_empty() else "تعذّر إتمام العملية. تحقّق من الإنترنت وإعدادات Auth."
 
 func _show_verify() -> void:
     _make_screen("تأكيد البريد الإلكتروني", "اكتب كود التحقق الذي وصلك في رسالة البريد")
