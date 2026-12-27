@@ -168,7 +168,7 @@ func _show_garena_intro() -> void:
 func _show_loading(message: String) -> void:
     _clear()
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.jpg")
+    art.texture = _load_season7_art()
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
