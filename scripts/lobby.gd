@@ -119,13 +119,19 @@ func _save_authenticated_session(data: Dictionary, email: String) -> bool:
     ClassicData.call("_save_profile")
     return true
 
+func _load_season7_art() -> Texture2D:
+    var original_path := "res://assets/season7_loading_art.jpg"
+    if ResourceLoader.exists(original_path):
+        return load(original_path) as Texture2D
+    return load("res://assets/season7_loading_art.svg") as Texture2D
+
 func _background() -> void:
     var bg := ColorRect.new()
     bg.color = DARK
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.jpg")
+    art.texture = _load_season7_art()
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
