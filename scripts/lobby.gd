@@ -709,8 +709,8 @@ func _make_3d_character_preview() -> void:
         warning.anchor_bottom = 0.80
         add_child(warning)
     holder.gui_input.connect(Callable(avatar, "handle_preview_input"))
-    var turn := create_tween().set_loops()
-    turn.tween_property(avatar, "rotation:y", TAU, 8.0).from(0.0)
+    # No automatic spinning: the player rotates Adam manually by dragging.
+    avatar.rotation.y = 0.0
 
 func _preview_capsule(parent: Node3D, node_name: String, pos: Vector3, scale_value: Vector3, material: Material) -> void:
     var mesh_node := MeshInstance3D.new()
