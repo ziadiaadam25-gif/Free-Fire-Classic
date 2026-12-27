@@ -21,7 +21,7 @@ jobs:
           ANDROID_SDK_ROOT: /usr/lib/android-sdk
         run: |
           apt-get update
-          apt-get install -y openjdk-17-jdk unzip wget librsvg2-bin
+          apt-get install -y openjdk-17-jdk unzip wget curl librsvg2-bin
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
           sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
