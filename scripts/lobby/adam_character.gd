@@ -36,6 +36,7 @@ func load_character() -> bool:
         load_status = "ملف آدم لا يحتوي على هيكل مفاصل Skeleton3D."
         return false
 
+    _set_relaxed_standing_pose(skeleton)
     animation_player = _find_animation_player(model_instance)
     model_loaded = true
     if animation_player != null:
@@ -44,6 +45,17 @@ func load_character() -> bool:
     else:
         load_status = "تم تحميل آدم؛ نحتاج إضافة حركاته لاحقاً."
     return true
+
+func _set_relaxed_standing_pose(skeleton: Skeleton3D) -> void:
+    # Apply a subtle relaxed arm pose to common humanoid rig naming schemes.
+    # Bone names vary by exporter, so only recognized arm bones are adjusted.
+    for index in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(index).to_lower().replace("-", "_").replace(" ", "_")
+        if bone_name.contains("upperarm") or bone_name.contains("upper_arm") or bone_name.contains("arm_upper"):
+            var side_angle := -0.16 if (bone_name.contains("l") or bone_name.contains("left")) else 0.16
+            skeleton.set_bone_pose_rotation(index, Quaternion(Vector3.FORWARD, side_angle))
+        elif bone_name.contains("lowerarm") or bone_name.contains("lower_arm") or bone_name.contains("forearm"):
+            skeleton.set_bone_pose_rotation(index, Quaternion(Vector3.RIGHT, -0.12))
 
 func _fit_model_to_preview() -> void:
     if model_instance == null:
