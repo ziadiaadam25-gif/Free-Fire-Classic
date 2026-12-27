@@ -153,11 +153,11 @@ func _show_garena_intro() -> void:
     var title := Label.new()
     title.text = "Private Project"
     title.set_anchors_preset(Control.PRESET_CENTER)
-    title.position = Vector2(-260, -45)
-    title.size = Vector2(520, 90)
+    title.position = Vector2(-330, -65)
+    title.size = Vector2(660, 130)
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 46)
+    title.add_theme_font_size_override("font_size", 72)
     title.add_theme_color_override("font_color", Color(0.68, 0.24, 0.95))
     title.add_theme_color_override("font_shadow_color", Color(0.28, 0.06, 0.48, 0.85))
     title.add_theme_constant_override("shadow_offset_x", 2)
@@ -443,144 +443,159 @@ func _show_lobby() -> void:
     bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     add_child(bg)
+
     var shade := ColorRect.new()
-    shade.color = Color(0.015, 0.025, 0.035, 0.24)
+    shade.color = Color(0.015, 0.025, 0.035, 0.16)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(shade)
+
+    # Center stage: keep the 3D player as the main focus, like the reference lobby.
     _make_3d_character_preview()
+
+    # Top player strip: avatar/name/level and currencies.
     var top := PanelContainer.new()
-    top.anchor_left = 0.02
-    top.anchor_right = 0.98
-    top.anchor_top = 0.025
-    top.anchor_bottom = 0.14
+    top.anchor_left = 0.025
+    top.anchor_right = 0.975
+    top.anchor_top = 0.015
+    top.anchor_bottom = 0.105
     var top_style := StyleBoxFlat.new()
-    top_style.bg_color = Color(0.035, 0.055, 0.075, 0.82)
-    top_style.border_color = Color(0.92, 0.65, 0.28, 0.8)
-    top_style.set_border_width_all(2)
-    top_style.set_corner_radius_all(12)
+    top_style.bg_color = Color(0.035, 0.045, 0.055, 0.86)
+    top_style.border_color = Color(0.70, 0.62, 0.45, 0.65)
+    top_style.set_border_width_all(1)
+    top_style.set_corner_radius_all(5)
     top.add_theme_stylebox_override("panel", top_style)
     add_child(top)
+
     var top_row := HBoxContainer.new()
-    top_row.add_theme_constant_override("separation", 16)
+    top_row.add_theme_constant_override("separation", 12)
     top.add_child(top_row)
+
+    var player_tag := Label.new()
+    player_tag.text = "👤  " + str(ClassicData.profile.get("display_name", session_username)) + "   •   LV.1"
+    player_tag.add_theme_font_size_override("font_size", 17)
+    player_tag.add_theme_color_override("font_color", WHITE)
+    player_tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    top_row.add_child(player_tag)
+
+    var coins := Label.new()
+    coins.text = "🟡  4640"
+    coins.add_theme_font_size_override("font_size", 17)
+    coins.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
+    top_row.add_child(coins)
+
+    var diamonds := Label.new()
+    diamonds.text = "💎  130"
+    diamonds.add_theme_font_size_override("font_size", 17)
+    diamonds.add_theme_color_override("font_color", Color(0.40, 0.82, 1.0))
+    top_row.add_child(diamonds)
+
     var brand := Label.new()
     brand.text = "FREE FIRE CLASSIC"
-    brand.add_theme_font_size_override("font_size", 24)
-    brand.add_theme_color_override("font_color", GOLD)
-    brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    brand.add_theme_font_size_override("font_size", 19)
+    brand.add_theme_color_override("font_color", WHITE)
     top_row.add_child(brand)
-    var player_tag := Label.new()
-    player_tag.text = "👤 " + str(ClassicData.profile.get("display_name", session_username)) + "   LV.1"
-    player_tag.add_theme_font_size_override("font_size", 18)
-    player_tag.add_theme_color_override("font_color", WHITE)
-    top_row.add_child(player_tag)
-    var currency := Label.new()
-    currency.text = "🪙  0       💎  0"
-    currency.anchor_left = 0.72
-    currency.anchor_right = 0.97
-    currency.anchor_top = 0.16
-    currency.anchor_bottom = 0.23
-    currency.add_theme_font_size_override("font_size", 20)
-    currency.add_theme_color_override("font_color", Color(1.0, 0.83, 0.42))
-    currency.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    add_child(currency)
+
+    # Left vertical menu, matching the reference order and visual hierarchy.
     var left_menu := VBoxContainer.new()
     left_menu.anchor_left = 0.025
-    left_menu.anchor_right = 0.24
-    left_menu.anchor_top = 0.23
-    left_menu.anchor_bottom = 0.78
-    left_menu.add_theme_constant_override("separation", 8)
+    left_menu.anchor_right = 0.16
+    left_menu.anchor_top = 0.30
+    left_menu.anchor_bottom = 0.86
+    left_menu.add_theme_constant_override("separation", 5)
     add_child(left_menu)
-    _lobby_menu_button(left_menu, "التعليمات", func(): _set_status("التعليمات الكلاسيكية قيد الإعداد."))
-    _lobby_menu_button(left_menu, "الترتيب", func(): _set_status("لوحة الترتيب قيد التطوير."))
-    _lobby_menu_button(left_menu, "الأخبار", func(): _set_status("أخبار اللعبة قيد الربط."))
-    _lobby_menu_button(left_menu, "الفعاليات", func(): _set_status("صفحة الفعاليات قيد التطوير."))
-    var friends_panel := PanelContainer.new()
-    friends_panel.anchor_left = 0.715
-    friends_panel.anchor_right = 0.975
-    friends_panel.anchor_top = 0.17
-    friends_panel.anchor_bottom = 0.52
-    var friends_style := StyleBoxFlat.new()
-    friends_style.bg_color = Color(0.025, 0.04, 0.055, 0.82)
-    friends_style.border_color = Color(0.72, 0.58, 0.36, 0.72)
-    friends_style.set_border_width_all(1)
-    friends_style.set_corner_radius_all(7)
-    friends_panel.add_theme_stylebox_override("panel", friends_style)
-    add_child(friends_panel)
-    var friends_box := VBoxContainer.new()
-    friends_box.add_theme_constant_override("separation", 8)
-    friends_panel.add_child(friends_box)
-    var friends_title := Label.new()
-    friends_title.text = "الأصدقاء / الفريق"
-    friends_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    friends_title.add_theme_font_size_override("font_size", 18)
-    friends_title.add_theme_color_override("font_color", GOLD)
-    friends_box.add_child(friends_title)
-    var friend_line := Label.new()
-    friend_line.text = "＋ إضافة صديق\nلا يوجد لاعب متصل"
-    friend_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    friend_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    friend_line.add_theme_font_size_override("font_size", 15)
-    friend_line.add_theme_color_override("font_color", WHITE)
-    friends_box.add_child(friend_line)
-    var mode_panel := PanelContainer.new()
-    mode_panel.anchor_left = 0.70
-    mode_panel.anchor_right = 0.975
-    mode_panel.anchor_top = 0.60
-    mode_panel.anchor_bottom = 0.88
+    _lobby_menu_button(left_menu, "STORE", func(): _set_status("المتجر قيد التجهيز."))
+    _lobby_menu_button(left_menu, "LUCK ROYALE", func(): _set_status("Luck Royale قيد التجهيز."))
+    _lobby_menu_button(left_menu, "CHARACTER", func(): _set_status("واجهة الشخصية قيد الربط."))
+    _lobby_menu_button(left_menu, "VAULT", func(): _set_status("الخزنة قيد التجهيز."))
+    _lobby_menu_button(left_menu, "PET", func(): _set_status("قسم الحيوانات الأليفة قيد التجهيز."))
+    _lobby_menu_button(left_menu, "COLLECTION", func(): _set_status("المجموعة قيد التجهيز."))
+
+    # Fire Pass feature tile above the lower-left corner.
+    var pass_button := Button.new()
+    pass_button.text = "FIRE PASS 7"
+    pass_button.anchor_left = 0.19
+    pass_button.anchor_right = 0.34
+    pass_button.anchor_top = 0.54
+    pass_button.anchor_bottom = 0.64
+    pass_button.add_theme_font_size_override("font_size", 19)
+    pass_button.add_theme_color_override("font_color", Color(1.0, 0.88, 0.68))
+    var pass_style := StyleBoxFlat.new()
+    pass_style.bg_color = Color(0.12, 0.075, 0.045, 0.88)
+    pass_style.border_color = Color(0.95, 0.61, 0.20, 0.9)
+    pass_style.set_border_width_all(2)
+    pass_style.set_corner_radius_all(5)
+    pass_button.add_theme_stylebox_override("normal", pass_style)
+    pass_button.add_theme_stylebox_override("hover", pass_style)
+    pass_button.pressed.connect(func(): _set_status("صورة ومحتوى الفايرباس السابع الأصليّان لم تتم إضافتهما بعد."))
+    add_child(pass_button)
+
+    # Right-side classic mode selector and quick-access icons.
+    var mode := Button.new()
+    mode.text = "CLASSIC\nBERMUDA  ▾"
+    mode.anchor_left = 0.80
+    mode.anchor_right = 0.975
+    mode.anchor_top = 0.12
+    mode.anchor_bottom = 0.235
+    mode.add_theme_font_size_override("font_size", 18)
+    mode.add_theme_color_override("font_color", WHITE)
     var mode_style := StyleBoxFlat.new()
-    mode_style.bg_color = Color(0.025, 0.04, 0.055, 0.88)
-    mode_style.border_color = GOLD
-    mode_style.set_border_width_all(2)
-    mode_style.set_corner_radius_all(12)
-    mode_panel.add_theme_stylebox_override("panel", mode_style)
-    add_child(mode_panel)
-    var mode_box := VBoxContainer.new()
-    mode_box.add_theme_constant_override("separation", 7)
-    mode_panel.add_child(mode_box)
-    var mode_title := Label.new()
-    mode_title.text = "CLASSIC BATTLE"
-    mode_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    mode_title.add_theme_font_size_override("font_size", 20)
-    mode_title.add_theme_color_override("font_color", GOLD)
-    mode_box.add_child(mode_title)
-    var mode_desc := Label.new()
-    mode_desc.text = "ساحة التدريب • لاعب واحد"
-    mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    mode_desc.add_theme_font_size_override("font_size", 14)
-    mode_desc.add_theme_color_override("font_color", WHITE)
-    mode_box.add_child(mode_desc)
+    mode_style.bg_color = Color(0.93, 0.91, 0.85, 0.94)
+    mode_style.border_color = Color(0.20, 0.20, 0.20, 0.7)
+    mode_style.set_border_width_all(1)
+    mode_style.set_corner_radius_all(4)
+    mode.add_theme_stylebox_override("normal", mode_style)
+    mode.add_theme_stylebox_override("hover", mode_style)
+    mode.add_theme_color_override("font_color", Color(0.08, 0.08, 0.08))
+    mode.pressed.connect(func(): _set_status("اختيار الخرائط والأوضاع قيد التجهيز."))
+    add_child(mode)
+
+    var quick := VBoxContainer.new()
+    quick.anchor_left = 0.94
+    quick.anchor_right = 0.985
+    quick.anchor_top = 0.29
+    quick.anchor_bottom = 0.66
+    quick.add_theme_constant_override("separation", 7)
+    add_child(quick)
+    _lobby_menu_button(quick, "FRIENDS", func(): _set_status("قائمة الأصدقاء قيد الربط."))
+    _lobby_menu_button(quick, "RANK", func(): _set_status("الترتيب قيد التطوير."))
+    _lobby_menu_button(quick, "EVENTS", func(): _set_status("الفعاليات قيد التطوير."))
+
+    # Bottom-right launch button, aligned like the supplied reference.
     var start_btn := Button.new()
     start_btn.text = "START"
-    start_btn.custom_minimum_size = Vector2(0, 54)
-    start_btn.add_theme_font_size_override("font_size", 24)
-    start_btn.add_theme_color_override("font_color", Color(0.08, 0.08, 0.08))
+    start_btn.anchor_left = 0.75
+    start_btn.anchor_right = 0.985
+    start_btn.anchor_top = 0.865
+    start_btn.anchor_bottom = 0.99
+    start_btn.add_theme_font_size_override("font_size", 34)
+    start_btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
     var start_style := StyleBoxFlat.new()
-    start_style.bg_color = GOLD
-    start_style.set_corner_radius_all(8)
+    start_style.bg_color = Color(0.91, 0.57, 0.12, 0.98)
+    start_style.set_corner_radius_all(3)
     start_btn.add_theme_stylebox_override("normal", start_style)
     start_btn.add_theme_stylebox_override("hover", start_style)
-    start_btn.text = "START • قريباً"
     start_btn.pressed.connect(_notify_training_pending)
-    mode_box.add_child(start_btn)
-    var bottom := HBoxContainer.new()
-    bottom.anchor_left = 0.26
-    bottom.anchor_right = 0.68
-    bottom.anchor_top = 0.89
-    bottom.anchor_bottom = 0.98
-    bottom.add_theme_constant_override("separation", 12)
-    add_child(bottom)
-    _lobby_menu_button(bottom, "الشخصية", func(): _set_status("واجهة الشخصية قيد الربط."))
-    _lobby_menu_button(bottom, "الإعدادات", _show_settings)
-    _lobby_menu_button(bottom, "خروج", _logout)
+    add_child(start_btn)
+
+    # Small bottom utility controls and a non-blocking status line.
+    var utility := HBoxContainer.new()
+    utility.anchor_left = 0.19
+    utility.anchor_right = 0.52
+    utility.anchor_top = 0.90
+    utility.anchor_bottom = 0.98
+    utility.add_theme_constant_override("separation", 8)
+    add_child(utility)
+    _lobby_menu_button(utility, "الإعدادات", _show_settings)
+    _lobby_menu_button(utility, "خروج", _logout)
+
     var status := Label.new()
-    status.text = "ردهة Free Fire Classic • ساحة التدريب قيد التجهيز"
-    status.anchor_left = 0.25
-    status.anchor_right = 0.68
-    status.anchor_top = 0.80
-    status.anchor_bottom = 0.86
+    status.text = "Free Fire Classic"
+    status.anchor_left = 0.34
+    status.anchor_right = 0.70
+    status.anchor_top = 0.82
+    status.anchor_bottom = 0.88
     status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    status.add_theme_font_size_override("font_size", 14)
+    status.add_theme_font_size_override("font_size", 13)
     status.add_theme_color_override("font_color", WHITE)
     add_child(status)
     status_label = status
