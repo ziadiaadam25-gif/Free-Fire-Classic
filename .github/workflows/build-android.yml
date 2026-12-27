@@ -51,7 +51,9 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/35.0.0"
           test -f "$HOME/.config/godot/debug.keystore"
           rsvg-convert assets/loading_background.svg -o assets/loading_background.png
+          curl -fL --retry 3 "https://www.freefiremania.com.br/passes/7/subtype_01_garena_078282.jpg" -o assets/season7_loading_art.jpg
           test -s assets/loading_background.png
+          test -s assets/season7_loading_art.jpg
           godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E "SCRIPT ERROR:|Error loading image:|Error importing" /tmp/godot-import.log; then
             echo "Godot import reported an error."

@@ -19,7 +19,6 @@ var login_email_input: LineEdit
 var login_pass_input: LineEdit
 var signup_email_input: LineEdit
 var signup_pass_input: LineEdit
-var signup_confirm_input: LineEdit
 var verify_code_input: LineEdit
 var profile_name_input: LineEdit
 var gender_option: OptionButton
@@ -126,7 +125,7 @@ func _background() -> void:
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.svg")
+    art.texture = load("res://assets/season7_loading_art.jpg")
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -145,21 +144,25 @@ func _show_garena_intro() -> void:
     black.color = Color.BLACK
     black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(black)
-    var logo := TextureRect.new()
-    logo.texture = load("res://assets/garena_logo.svg")
-    logo.set_anchors_preset(Control.PRESET_CENTER)
-    logo.position = Vector2(-190, -150)
-    logo.size = Vector2(380, 300)
-    logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    logo.modulate = Color.WHITE
-    add_child(logo)
+    var title := Label.new()
+    title.text = "Private Project"
+    title.set_anchors_preset(Control.PRESET_CENTER)
+    title.position = Vector2(-260, -45)
+    title.size = Vector2(520, 90)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 46)
+    title.add_theme_color_override("font_color", Color(0.68, 0.24, 0.95))
+    title.add_theme_color_override("font_shadow_color", Color(0.28, 0.06, 0.48, 0.85))
+    title.add_theme_constant_override("shadow_offset_x", 2)
+    title.add_theme_constant_override("shadow_offset_y", 3)
+    add_child(title)
     await get_tree().create_timer(1.8).timeout
 
 func _show_loading(message: String) -> void:
     _clear()
     var art := TextureRect.new()
-    art.texture = load("res://assets/season7_loading_art.svg")
+    art.texture = load("res://assets/season7_loading_art.jpg")
     art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -273,14 +276,25 @@ func _set_status(message: String) -> void:
         status_label.text = message
 
 func _show_welcome() -> void:
-    _make_screen("FREE FIRE CLASSIC", "تسجيل الدخول أو إنشاء حساب بالبريد الإلكتروني")
-    login_email_input = _add_field("اكتب البريد الإلكتروني / Gmail")
-    login_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
-    login_pass_input = _add_field("اكتب كلمة السر", true)
-    _add_button("تسجيل الدخول", _do_login)
-    _add_button("إنشاء حساب جديد وإرسال رسالة التحقق", _show_signup, true)
-    _add_button("اللعب كضيف", _start_guest, true)
+    _make_screen("FREE FIRE CLASSIC", "أهلاً بك في Private Project")
+    var enter := _add_button("Private Project", _show_auth_choices)
+    enter.custom_minimum_size = Vector2(0, 62)
+    enter.add_theme_font_size_override("font_size", 25)
+    var enter_style := StyleBoxFlat.new()
+    enter_style.bg_color = Color(0.95, 0.31, 0.08)
+    enter_style.set_corner_radius_all(10)
+    enter.add_theme_stylebox_override("normal", enter_style)
+    enter.add_theme_stylebox_override("hover", enter_style)
+    var guest := _add_button("اللعب كضيف", _start_guest, true)
+    guest.custom_minimum_size = Vector2(0, 40)
+    guest.add_theme_font_size_override("font_size", 16)
     _add_button("خروج", func(): get_tree().quit(), true)
+
+func _show_auth_choices() -> void:
+    _make_screen("Private Project", "اختار شنوّة تحب تعمل")
+    _add_button("تسجيل الدخول", _show_login)
+    _add_button("إنشاء حساب", _show_signup, true)
+    _add_button("رجوع", _show_welcome, true)
 
 func _show_login() -> void:
     _make_screen("تسجيل الدخول", "ادخل إلى حسابك المحفوظ")
@@ -319,9 +333,8 @@ func _show_signup() -> void:
     _make_screen("إنشاء حساب", "أنشئ حساباً بالبريد الإلكتروني")
     signup_email_input = _add_field("البريد الإلكتروني")
     signup_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
-    signup_pass_input = _add_field("كلمة السر", true)
-    signup_confirm_input = _add_field("تأكيد كلمة السر", true)
-    _add_button("إنشاء وإرسال كود التحقق", _do_signup)
+    signup_pass_input = _add_field("كلمة السر (6 أحرف على الأقل)", true)
+    _add_button("OK • إنشاء الحساب", _do_signup)
     _add_button("لدي حساب بالفعل", _show_login, true)
     _add_button("رجوع", _show_welcome, true)
 
@@ -333,11 +346,8 @@ func _do_signup() -> void:
     if email.is_empty() or password.length() < 6:
         _set_status("اكتب بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل.")
         return
-    if password != signup_confirm_input.text:
-        _set_status("كلمتا السر غير متطابقتين.")
-        return
     auth_busy = true
-    _set_status("جاري إنشاء الحساب وإرسال كود التحقق...")
+    _set_status("جاري إنشاء الحساب وإرسال رسالة تأكيد إلى Gmail...")
     var result: Dictionary = await _auth_request(HTTPClient.METHOD_POST, "/auth/v1/signup", {"email": email, "password": password})
     auth_busy = false
     if not result.get("ok", false):
@@ -345,7 +355,8 @@ func _do_signup() -> void:
         return
     account_store.set_value("pending", "email", email)
     account_store.save(ACCOUNT_FILE)
-    _show_verify()
+    _show_login()
+    _set_status("تفقد Gmail واضغط رابط تأكيد البريد، وبعدها سجّل الدخول بنفس البريد وكلمة السر.")
 
 func _show_verify() -> void:
     _make_screen("تأكيد البريد الإلكتروني", "اكتب كود التحقق الذي وصلك في رسالة البريد")
